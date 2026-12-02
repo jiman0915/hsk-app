@@ -274,7 +274,7 @@ if (S.days && Object.keys(S.days).length && !S.migrated){
     if(st.best!=null) S.scores['20_'+d]=st.best; });
   S.migrated = true; if (!S.job) { S.job='factory'; S.onboarded=true; }
 }
-let PER = [10,15,20,30,50].includes(+S.per) ? +S.per : 20;
+let PER = [10,15,20,30,50,60].includes(+S.per) ? +S.per : 20;
 let WPD = PER - 2;                       /* 하루 = 단어 (PER-2)개 + 신조어·표현 2개 */
 let NDAY = Math.ceil(WORDS.length / WPD);
 /* 신조어·재밌는 표현을 단어처럼 다룰 수 있게 변환 */
@@ -409,7 +409,7 @@ function settingsSheet(first){
     ${first?'':'<button class="x" aria-label="닫기">×</button>'}
     <div class="sh">${first?'처음 오셨네요':'설정'}</div>
     <p class="why" style="margin:0">너한테 딱 맞는 예문을 보여주려고 몇 가지만 물어볼게. 언제든 ⚙에서 바꿀 수 있어.</p>
-    <div class="q"><b>하루에 몇 단어 외울래?</b>${chips('per',[[10,'10'],[15,'15'],[20,'20'],[30,'30'],[50,'50']],per)}</div>
+    <div class="q"><b>하루에 몇 단어 외울래?</b>${chips('per',[[10,'10'],[15,'15'],[20,'20'],[30,'30'],[50,'50'],[60,'60']],per)}</div>
     <div class="q"><b>무슨 일 해?</b><span class="hint2">예문 속 장소·사람이 여기에 맞춰져</span>${chips('job',Object.entries(JOBS),job)}</div>
     <div class="q"><b>연인 있어?</b><span class="hint2">있으면 연인과의 대화 예문, 없으면 가족·친구 예문이 나와</span>${chips('partner',[['1','있어'],['0','없어']],partner?'1':'0')}
       <div id="pname" ${partner?'':'hidden'}><div class="hint2" style="margin-top:8px">예문에 넣을 이름 (한자 · 병음 · 한글)</div>
