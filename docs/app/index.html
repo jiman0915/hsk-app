@@ -282,14 +282,39 @@ const XWORDS = EXPR.flatMap((pair,di)=>pair.map((x,j)=>({id:100000+di*2+j, w:x.x
 XWORDS.forEach(x=>byId[x.id]=x);
 const dayX = d => { if(!XWORDS.length) return []; const i=((d-1)*2)%XWORDS.length; return [XWORDS[i], XWORDS[(i+1)%XWORDS.length]]; };
 const LEARNED = new Set(S.learned);
+/* ---- Day 계획: 시작한 Day는 단어 목록을 고정 저장(S.plan) → 순서·하루 개수를 바꿔도 진도 유지 ---- */
+if (!Array.isArray(S.plan)) S.plan = [];
+const planUsed = () => { const u=new Set(); S.plan.forEach(p=>{ p.ids.forEach(i=>u.add(i)); }); return u; };
+let _rem = null;
+const remaining = () => { if(_rem) return _rem; const u=planUsed(); return (_rem = WORDS.filter(w=>!u.has(w.id) && !LEARNED.has(w.id))); };
+function recalc(){ _rem = null; NDAY = S.plan.length + Math.ceil(remaining().length / WPD); }
+function freezeDay(d){
+  let changed = false;
+  while (S.plan.length < d){
+    const k = S.plan.length + 1, ws = remaining().slice(0, WPD), xs = dayX(k);
+    if (!ws.length) break;
+    S.plan.push({ids: ws.map(w=>w.id), x: xs.map(w=>w.id), best: null}); _rem = null; changed = true;
+  }
+  if (changed){ recalc(); save(); }
+}
 const dayKey = d => PER+'_'+d;
-const dayInfo = d => { const ws = dayWords(d); const best = S.scores[dayKey(d)];
+const dayInfo = d => { const ws = dayWords(d); const p = S.plan[d-1]; const best = p ? p.best : null;
   return { learned: ws.length>0 && ws.every(w=>LEARNED.has(w.id)), best: best==null?null:best }; };
 const exprFor = d => EXPR.length ? (EXPR[(d-1)%EXPR.length]||[]) : [];
 const todayStr = (o=0) => { const d=new Date(Date.now()-o*864e5); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 const markStudy = () => { S.dates = S.dates || []; const t=todayStr(); if(!S.dates.includes(t)){ S.dates.push(t); if(S.dates.length>400) S.dates=S.dates.slice(-400);} };
 function studyStreak(){ const ds=new Set(S.dates||[]); let o = ds.has(todayStr()) ? 0 : 1, n=0; while(ds.has(todayStr(o))){ n++; o++; } return n; }
 const markLearned = ws => { ws.forEach(w=>LEARNED.add(w.id)); S.learned=[...LEARNED]; markStudy(); };
+/* 예전 기록(고정 순서 Day) → 외운 단어를 완료한 Day로 옮기기 */
+if (!S.plan.length && LEARNED.size){
+  const lw = WORDS.filter(w=>LEARNED.has(w.id));
+  for (let i=0; i<lw.length; i+=WPD){
+    const d = i/WPD + 1, sc = [S.scores[PER+'_'+d], S.scores['20_'+d], S.scores['50_'+d], S.scores['60_'+d]].find(v=>v!=null);
+    S.plan.push({ids: lw.slice(i,i+WPD).map(w=>w.id), x: dayX(d).map(w=>w.id), best: sc==null ? null : sc});
+  }
+  try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){}
+}
+recalc();
 if (!Array.isArray(S.saved)) S.saved = [];
 S.saved = S.saved.map(k=> typeof k==='number' ? k+':0' : String(k));
 const JOBS = {office:'사무직', student:'학생', service:'서비스·판매', factory:'생산·엔지니어'};
@@ -316,7 +341,12 @@ function toggleSave(k){ if (isSaved(k)) S.saved = S.saved.filter(x=>x!==k); else
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} };
 const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const shuffle = a => { for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]} return a; };
-function dayWords(d){ return WORDS.slice((d-1)*WPD, d*WPD).concat(dayX(d)); }
+function dayWords(d){
+  const p = S.plan[d-1];
+  if (p) return p.ids.map(i=>byId[i]).filter(Boolean).concat((p.x||[]).map(i=>byId[i]).filter(Boolean));
+  const k = d - S.plan.length - 1;
+  return remaining().slice(k*WPD, (k+1)*WPD).concat(dayX(d));
+}
 const app = document.getElementById('app');
 const lock = on => document.documentElement.classList.toggle('locked', !!on);
 function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),1600);}
@@ -345,7 +375,7 @@ function home(){
     const label = st.best!=null ? `시험 ${st.best}/${dayWords(d).length}` : st.learned ? '암기 완료 · 시험 전' : (d===next?'오늘 할 차례':'시작 전');
     return `<button class="day ${cls}" data-d="${d}"><b>Day ${d}</b><small>${label}</small></button>`; };
   const sect = (a,b,t) => b>=a ? `<div class="sect">${t}</div><div class="days">${Array.from({length:b-a+1},(_,i)=>tiles(a+i)).join('')}</div>` : '';
-  const n4end = Math.ceil(WORDS.filter(w=>w.g!=='o').length/WPD);
+  const n4end = S.plan.length + Math.ceil(remaining().filter(w=>w.g!=='o').length/WPD);
   const pool = WORDS.concat(XWORDS).filter(w=>LEARNED.has(w.id));
   const learnedN = WORDS.filter(w=>LEARNED.has(w.id)).length;
   const defN = pool.length>=20 ? 20 : pool.length;
@@ -431,7 +461,7 @@ function settingsSheet(first){
     if(!job){ toast('직업을 골라줘'); return; }
     S.per=per; S.job=job; S.partner=partner; S.onboarded=true;
     if(partner){ const n=el.querySelector('#nm').value.trim(); S.name=n||DEF_NAME[0]; S.namePy=el.querySelector('#nmp').value.trim(); S.nameKo=el.querySelector('#nmk').value.trim(); }
-    PER=per; WPD=PER-2; NDAY=Math.ceil(WORDS.length/WPD); save(); closePop(); home(); toast('저장했어');
+    PER=per; WPD=PER-2; recalc(); save(); closePop(); home(); toast('저장했어');
   };
   const bc=el.querySelector('#bc'); if(bc) bc.onclick=async()=>{const t=el.querySelector('#bk');try{await navigator.clipboard.writeText(t.value);toast('복사했어');}catch(e){t.select();toast('선택해놨어, 직접 복사해');}};
   const bl=el.querySelector('#bl'); if(bl) bl.onclick=()=>{try{const o=JSON.parse(el.querySelector('#bk').value);if(!o||typeof o!=='object')throw 0;localStorage.setItem(KEY,JSON.stringify(o));location.reload();}catch(e){toast('코드 형식이 안 맞아');}};
@@ -460,6 +490,7 @@ function intro(d){
   window.scrollTo(0,0);
 }
 function learn(set){
+  if (set.kind==='day') freezeDay(set.d);
   const words = set.kind==='day' ? dayWords(set.d) : S.wrong.map(id=>byId[id]).filter(Boolean);
   const title = set.kind==='day' ? `Day ${set.d}` : '오답노트';
   let queue = words.slice(), known = 0, shown = false, exi = 0, hist = [];
@@ -621,6 +652,7 @@ function bigrams(t){ t=String(t).replace(/[^가-힣a-z0-9]/gi,''); const g=new S
 function tooSimilar(a,b){ const A=bigrams(a), B=bigrams(b); if(!A.size||!B.size) return false; let n=0; A.forEach(x=>{ if(B.has(x)) n++; }); return n/Math.min(A.size,B.size) >= 0.5; }
 /* ---------- 시험 ---------- */
 function test(set, words){
+  if (set.kind==='day') freezeDay(set.d);
   lock(false);
   const title = set.kind==='day' ? `Day ${set.d}` : set.kind==='review' ? '누적' : '오답노트';
   const qs = shuffle(words.slice()).map(w=>{
@@ -658,7 +690,7 @@ function test(set, words){
     if (set.kind==='wrong') qs.filter(q=>q.opts[q.pick].id===q.w.id).forEach(q=>wrongIds.delete(q.w.id));
     S.wrong = [...wrongIds];
     markStudy();
-    if (set.kind==='day'){ markLearned(words); S.scores[dayKey(set.d)] = Math.max(S.scores[dayKey(set.d)]??0, right); }
+    if (set.kind==='day'){ freezeDay(set.d); markLearned(words); const p=S.plan[set.d-1]; if(p) p.best = Math.max(p.best??0, right); }
     save();
     app.innerHTML = `
       <div class="top"><button class="back" id="back" aria-label="홈으로">←</button><b>${title} 채점</b></div>
