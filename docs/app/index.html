@@ -1,5 +1,5 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="HSK4 단어장">
@@ -367,6 +367,7 @@ body{background:#f6f1e7}
 .brow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:1px solid #ebe2d1;border-radius:18px;padding:14px 16px;margin-bottom:10px;color:#221f1a}
 .brow .ic{width:36px;height:36px;border-radius:11px;background:#f4eee2;display:grid;place-items:center}
 .brow b{display:block;font-size:.93rem}.brow small{font-size:.75rem;color:#8a7f70}.brow .ar{margin-left:auto;font-size:1.2rem;color:#8a7f70}
+html,body,button,a,input,.card,.opt,.tian{touch-action:manipulation}
 </style>
 
 <div class="wrap" id="app"></div>
@@ -1204,6 +1205,8 @@ document.addEventListener('keydown',e=>{
   else if (e.key==='ArrowRight') { b('nextW'); }
 });
 
+/* 두 번 탭 확대 막기 */
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 home();
 </script>
 
