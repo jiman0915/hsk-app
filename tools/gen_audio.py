@@ -16,6 +16,15 @@ async def edge(v, t, rate):
         if ch["type"] == "audio": buf.write(ch["data"])
     return buf.getvalue()
 
+def shrink(b):
+    import subprocess
+    try:
+        r = subprocess.run(["ffmpeg","-loglevel","error","-i","pipe:0","-ac","1","-ar","22050","-b:a","32k","-f","mp3","pipe:1"], input=b, capture_output=True, timeout=60)
+        if r.returncode == 0 and r.stdout: return r.stdout
+    except Exception as e:
+        print("ffmpeg", e, flush=True)
+    return b
+
 def gtts(t):
     from gtts import gTTS
     buf = io.BytesIO(); gTTS(t, lang="zh-CN").write_to_fp(buf); return buf.getvalue()
@@ -29,7 +38,7 @@ async def one(it):
                     b = await asyncio.wait_for(edge(it["v"], it["t"], it.get("r", "-5%")), 30)
                 else:
                     b = await asyncio.to_thread(gtts, it["t"])
-            if b: return base64.b64encode(b).decode()
+            if b: return base64.b64encode(await asyncio.to_thread(shrink, b)).decode()
         except Exception as e:
             print("retry", attempt, it["t"][:15], repr(e)[:120], flush=True)
             await asyncio.sleep(1 + attempt * 2)
@@ -45,9 +54,11 @@ async def main():
         print("edge-tts 실패, gTTS로 대체:", repr(e)[:200], flush=True)
         ENGINE = "gtts"
     total = miss = 0; t0 = time.time()
+    prev = open(f"{OUT}/engine.txt").read().strip() if os.path.exists(f"{OUT}/engine.txt") else ""
+    fresh = prev and prev != ENGINE   # 엔진이 바뀌면 전부 다시 생성
     for f, items in man.items():
         path = f"{OUT}/{f}.json"
-        cur = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
+        cur = json.load(open(path, encoding="utf-8")) if (os.path.exists(path) and not fresh) else {}
         keep = {it["k"] for it in items}
         cur = {k: v for k, v in cur.items() if k in keep}
         todo = [it for it in items if it["k"] not in cur]

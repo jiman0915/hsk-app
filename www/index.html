@@ -312,6 +312,8 @@ h1{font-family:var(--f-disp);font-size:2rem;color:var(--jade);font-weight:700}
 .r3row .mini.right{border-color:#2f7a4a;background:#e8f4ec}.r3row .mini.wrongp{border-color:var(--bad);background:#fbeaea}
 .fb{margin:12px 0 4px;border-radius:12px;padding:10px 12px;line-height:1.6}.fb.ok{background:#e8f4ec}.fb.ng{background:#fbeaea}
 .fb b{display:block}.fb.ok b{color:#1d5a34}.fb.ng b{color:#a23a3a}.fb .zh{font-family:'Noto Sans SC',sans-serif}.fb .eko{color:var(--muted);font-size:.86rem}
+
+.cnav{position:sticky;bottom:0;z-index:5;margin:0 -2px;padding:10px 2px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(rgba(244,238,226,0),#f4eee2 28%)}
 </style>
 
 <div class="wrap" id="app"></div>
@@ -768,7 +770,7 @@ function sectionRun(d,k){
     const last=i===screens.length-1;
     app.innerHTML=`<div class="top"><button class="back" id="back" aria-label="뒤로">←</button><b>${d}일차 · ${SNAME[k]}${C.full?' · 실전':''}</b><span>${C.full&&k!=='S'?`<span id="clock">${fmt(tLeft)}</span>`:`${i+1} / ${screens.length}`}</span></div>
       <div class="bar"><i style="width:${(i+1)/screens.length*100}%"></i></div>${body}
-      <div class="row"><button class="btn" id="pv" ${i?'':'disabled'}>이전</button><button class="btn primary" id="nx">${last?(checked?'끝내기':(k==='W'||k==='S'?'모범 답안 보고 끝내기':'채점하기')):'다음'}</button></div>`;
+      <div class="row cnav"><button class="btn" id="pv" ${i?'':'disabled'}>이전</button><button class="btn primary" id="nx">${last?(checked?'끝내기':(k==='W'||k==='S'?'모범 답안 보고 끝내기':'채점하기')):'다음'}</button></div>`;
     back.onclick=()=>{ stopSpeak(); recStop(); clearInterval(timer); courseHome(d); };
     pv.onclick=()=>{ stopSpeak(); i--; render(); };
     nx.onclick=()=>{ stopSpeak(); if(!last){ i++; render(); } else if(!checked) finish(); else { courseHome(d); } };
