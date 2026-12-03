@@ -1,5 +1,6 @@
 {
   "name": "hsk4",
+  "account_id": "67feb144a3348c76bd43a77d0842e086",
   "main": "cf/worker.js",
   "compatibility_date": "2025-11-01",
   "assets": { "directory": "./docs/app", "binding": "ASSETS" },
