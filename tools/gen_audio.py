@@ -1,45 +1,65 @@
-"""tools/audio_manifest.json 을 읽어서 docs/app/audio/<file>.json (키 -> base64 mp3) 생성.
-이미 있는 키는 건너뜀. edge-tts (Microsoft 신경망 음성) 사용."""
-import asyncio, base64, json, os, sys, io
-import edge_tts
+"""tools/audio_manifest.json -> docs/app/audio/<file>.json (키 -> base64 mp3).
+edge-tts(Microsoft 신경망 음성) 우선, 안 되면 gTTS로 대체. 이미 있는 키는 건너뜀."""
+import asyncio, base64, json, os, sys, io, time
 
 VOICES = {"xx": "zh-CN-XiaoxiaoNeural", "yx": "zh-CN-YunxiNeural", "yy": "zh-CN-YunyangNeural"}
 OUT = "docs/app/audio"
 man = json.load(open("tools/audio_manifest.json", encoding="utf-8"))
 os.makedirs(OUT, exist_ok=True)
-sem = asyncio.Semaphore(6)
+ENGINE = "edge"
 
-async def tts(v, t, rate):
-    for attempt in range(4):
+async def edge(v, t, rate):
+    import edge_tts
+    buf = io.BytesIO()
+    c = edge_tts.Communicate(t, VOICES[v], rate=rate)
+    async for ch in c.stream():
+        if ch["type"] == "audio": buf.write(ch["data"])
+    return buf.getvalue()
+
+def gtts(t):
+    from gtts import gTTS
+    buf = io.BytesIO(); gTTS(t, lang="zh-CN").write_to_fp(buf); return buf.getvalue()
+
+sem = asyncio.Semaphore(8)
+async def one(it):
+    for attempt in range(3):
         try:
             async with sem:
-                buf = io.BytesIO()
-                c = edge_tts.Communicate(t, VOICES[v], rate=rate)
-                async for ch in c.stream():
-                    if ch["type"] == "audio": buf.write(ch["data"])
-                b = buf.getvalue()
-                if b: return base64.b64encode(b).decode()
+                if ENGINE == "edge":
+                    b = await asyncio.wait_for(edge(it["v"], it["t"], it.get("r", "-5%")), 30)
+                else:
+                    b = await asyncio.to_thread(gtts, it["t"])
+            if b: return base64.b64encode(b).decode()
         except Exception as e:
-            print("retry", attempt, t[:20], e, file=sys.stderr)
-            await asyncio.sleep(2 + attempt * 3)
+            print("retry", attempt, it["t"][:15], repr(e)[:120], flush=True)
+            await asyncio.sleep(1 + attempt * 2)
     return None
 
 async def main():
-    total = miss = 0
+    global ENGINE
+    try:
+        b = await asyncio.wait_for(edge("xx", "你好", "-5%"), 30)
+        assert b
+        print("engine: edge-tts OK", flush=True)
+    except Exception as e:
+        print("edge-tts 실패, gTTS로 대체:", repr(e)[:200], flush=True)
+        ENGINE = "gtts"
+    total = miss = 0; t0 = time.time()
     for f, items in man.items():
         path = f"{OUT}/{f}.json"
         cur = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
-        todo = [it for it in items if it["k"] not in cur]
         keep = {it["k"] for it in items}
         cur = {k: v for k, v in cur.items() if k in keep}
+        todo = [it for it in items if it["k"] not in cur]
         if todo:
-            res = await asyncio.gather(*[tts(it["v"], it["t"], it.get("r", "-5%")) for it in todo])
+            res = await asyncio.gather(*[one(it) for it in todo])
             for it, b in zip(todo, res):
                 if b: cur[it["k"]] = b
                 else: miss += 1
         total += len(items)
         json.dump(cur, open(path, "w", encoding="utf-8"), separators=(",", ":"))
-        print(f, len(cur), "/", len(items), flush=True)
-    print("done", total, "missing", miss)
+        print(f, len(cur), "/", len(items), f"{time.time()-t0:.0f}s", flush=True)
+    print("done", total, "missing", miss, "engine", ENGINE)
+    open(f"{OUT}/engine.txt", "w").write(ENGINE)
 
 asyncio.run(main())
