@@ -1141,6 +1141,7 @@ function test(set, words){
   let i = 0;
   function render(){
     const q = qs[i];
+    [qs[i],qs[i+1],qs[i+2]].forEach(x=>{ if(x && x.w && !x.w.isX) audPre('w'+Math.ceil(x.w.id/20)); });
     app.innerHTML = `
       <div class="top"><button class="back" id="back" aria-label="홈으로">←</button><b>${title} 시험</b><span>${i+1} / ${qs.length}</span></div>
       <div class="bar"><i style="width:${i/qs.length*100}%"></i></div>
