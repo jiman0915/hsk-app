@@ -610,7 +610,8 @@ function courseDateLabel(d){ const b=new Date(...COURSE_START); b.setDate(b.getD
 
 /* AI 음성 (mp3 묶음) — 없으면 폰 TTS로 */
 const AUD = {}, AUD_DONE = {};
-function audPre(name){ if(!AUD[name]) AUD[name]=fetch(`audio/${name}.json`).then(r=>r.ok?r.json():{}).catch(()=>({})).then(m=>(AUD_DONE[name]=m)); return AUD[name]; }
+const EXB = (typeof ON_CF!=='undefined' && ON_CF) ? '' : 'https://hsk4.jiman0915.workers.dev/';
+function audPre(name){ const base = name[0]==='e' ? EXB : ''; if(!AUD[name]) AUD[name]=fetch(`${base}audio/${name}.json`).then(r=>r.ok?r.json():{}).catch(()=>({})).then(m=>(AUD_DONE[name]=m)); return AUD[name]; }
 const SPV={'女':'xx','男':'yx','N':'yy'};
 let player=null;
 function playSeq(srcs, done){
@@ -628,6 +629,11 @@ function sayCourse(d, items, done){
 }
 function sayL(d, lines, done){ if(!sayCourse(d, lines.map(([sp,t])=>[SPV[sp]||'yy',t]), done)) speakLines(lines, done); }
 function sayV(d, v, t, done){ if(!sayCourse(d, [[v,t]], done)) speakLines([['N',t]], done); }
+function sayAny(t){
+  t=String(t||'').trim();
+  for(const k in AUD_DONE){ const m=AUD_DONE[k]; if(m && m[t]){ try{speechSynthesis.cancel();}catch(e){} playSeq(['data:audio/mpeg;base64,'+m[t]]); return; } }
+  speak(t);
+}
 function sayWord(w){
   const ch='w'+Math.ceil(w.id/20), m=AUD_DONE[ch];
   if(m && m[w.id]){ try{speechSynthesis.cancel();}catch(e){} playSeq(['data:audio/mpeg;base64,'+m[w.id]]); }
@@ -948,7 +954,7 @@ function intro(d){
     <div style="display:grid;gap:12px">${xs.map((x,i)=>exprCard(x, i===0?'신조어':'재밌는 표현')).join('')}</div>
     <button class="btn primary wide" id="startW" style="margin-top:14px">단어 ${dayWords(d).length}개 외우러 가기</button>`;
   back.onclick=home;
-  app.querySelectorAll('[data-sayx]').forEach(b=>b.onclick=()=>speak(b.dataset.sayx));
+  app.querySelectorAll('[data-sayx]').forEach(b=>b.onclick=()=>sayAny(b.dataset.sayx));
   startW.onclick=()=>learn({kind:'day', d, noIntro:true});
   window.scrollTo(0,0);
 }
@@ -964,7 +970,7 @@ function learn(set){
   function render(){
     if (!queue.length){ lock(false); return ready(); }
     lock(true);
-    const w = queue[0]; if(!w.isX) audPre('w'+Math.ceil(w.id/20));
+    const w = queue[0]; if(!w.isX){ audPre('w'+Math.ceil(w.id/20)); audPre('e'+Math.ceil(w.id/20)); }
     const exs = exSlots(w); const slot = exs[exi % (exs.length||1)] || {}; const ex = slot.x || {}; const skey = `${w.id}:${slot.k}`;
     const zh = fillZh(ex.zh);
     const zhMarked = esc(zh).split(esc(w.w)).join(`<mark>${esc(w.w)}</mark>`);
@@ -998,7 +1004,7 @@ function learn(set){
     const mk = app.querySelector('.ex mark'); if (mk) { mk.tabIndex=0; mk.setAttribute('role','button'); mk.onclick=()=>hanjaPop(w); }
     say.onclick = ()=>sayWord(w);
     if (shown){
-      const se=document.getElementById('sayEx'); if(se) se.onclick=()=>speak(zh);
+      const se=document.getElementById('sayEx'); if(se) se.onclick=()=>sayAny(zh);
       const sv=document.getElementById('saveEx'); if(sv) sv.onclick=()=>{toggleSave(skey);render();};
       const nx=document.getElementById('nextEx'); if(nx) nx.onclick=()=>{exi++;render();};
       again.onclick=()=>{if(!S.wrong.includes(w.id)){S.wrong.push(w.id);save();}hist.push({w,known:false});queue.push(queue.shift());shown=false;exi=0;render();};
@@ -1169,7 +1175,7 @@ function test(set, words){
         ${wrong.length?`<button class="btn soft" id="rw">틀린 것만 다시 외우기</button>`:''}
         <button class="btn primary" id="hm">${set.kind==='day'&&set.d<NDAY?`Day ${set.d+1}로`:'홈으로'}</button>
       </div>`;
-    app.querySelectorAll('[data-sayx]').forEach(b=>b.onclick=()=>speak(b.dataset.sayx));
+    app.querySelectorAll('[data-sayx]').forEach(b=>b.onclick=()=>sayAny(b.dataset.sayx));
     back.onclick=home;
     const rw=document.getElementById('rw'); if(rw) rw.onclick=()=>learn({kind:'wrong'});
     hm.onclick=()=> (set.kind==='day'&&set.d<NDAY) ? learn({kind:'day',d:set.d+1}) : home();
