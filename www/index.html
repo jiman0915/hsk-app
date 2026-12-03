@@ -564,7 +564,7 @@ function learn(set){
       const se=document.getElementById('sayEx'); if(se) se.onclick=()=>speak(zh);
       const sv=document.getElementById('saveEx'); if(sv) sv.onclick=()=>{toggleSave(skey);render();};
       const nx=document.getElementById('nextEx'); if(nx) nx.onclick=()=>{exi++;render();};
-      again.onclick=()=>{hist.push({w,known:false});queue.push(queue.shift());shown=false;exi=0;render();};
+      again.onclick=()=>{if(!S.wrong.includes(w.id)){S.wrong.push(w.id);save();}hist.push({w,known:false});queue.push(queue.shift());shown=false;exi=0;render();};
       got.onclick=()=>{hist.push({w,known:true});queue.shift();known++;shown=false;exi=0;render();};
     } else show.onclick=()=>{shown=true;render();};
   }
