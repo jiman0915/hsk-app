@@ -2,16 +2,16 @@
 edge-tts(Microsoft 신경망 음성) 우선, 안 되면 gTTS로 대체. 이미 있는 키는 건너뜀."""
 import asyncio, base64, json, os, sys, io, time
 
-VOICES = {"xx": "zh-CN-XiaoxiaoNeural", "yx": "zh-CN-YunxiNeural", "yy": "zh-CN-YunyangNeural"}
+VOICES = {"xx": "zh-CN-XiaoxiaoNeural", "yx": "zh-CN-YunxiNeural", "yy": "zh-CN-YunyangNeural", "yj": "zh-CN-YunjianNeural"}
 OUT = "docs/app/audio"
 man = json.load(open("tools/audio_manifest.json", encoding="utf-8"))
 os.makedirs(OUT, exist_ok=True)
 ENGINE = "edge"
 
-async def edge(v, t, rate):
+async def edge(v, t, rate, pitch="+0Hz"):
     import edge_tts
     buf = io.BytesIO()
-    c = edge_tts.Communicate(t, VOICES[v], rate=rate)
+    c = edge_tts.Communicate(t, VOICES[v], rate=rate, pitch=pitch)
     async for ch in c.stream():
         if ch["type"] == "audio": buf.write(ch["data"])
     return buf.getvalue()
@@ -35,7 +35,7 @@ async def one(it):
         try:
             async with sem:
                 if ENGINE == "edge":
-                    b = await asyncio.wait_for(edge(it["v"], it["t"], it.get("r", "-5%")), 30)
+                    b = await asyncio.wait_for(edge(it["v"], it["t"], it.get("r", "-5%"), it.get("p", "+0Hz")), 30)
                 else:
                     b = await asyncio.to_thread(gtts, it["t"])
             if b: return base64.b64encode(await asyncio.to_thread(shrink, b)).decode()
