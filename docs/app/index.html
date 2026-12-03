@@ -1150,10 +1150,11 @@ function test(set, words){
         <div class="opts">${q.opts.map((o,k)=>`<button class="opt ${q.pick!=null?(o.id===q.w.id?'right':(q.pick===k?'wrongp':'')):''}" data-k="${k}" aria-pressed="${q.pick===k}" ${q.pick!=null?'disabled':''}>${esc(o.ko)}</button>`).join('')}</div>
         ${q.pick!=null?(()=>{ const ok=q.opts[q.pick].id===q.w.id; const ex=Array.isArray(q.w.ex)?(q.w.ex[1]||q.w.ex[0]):q.w.ex;
           return `<div class="fb ${ok?'ok':'ng'}"><b>${ok?'⭕ 맞았어':'❌ 틀렸어 · 오답노트에 넣었어'}</b><div><span class="zh">${esc(q.w.w)}</span> ${esc(q.w.p)} · ${esc(q.w.ko)}</div>${!ok?`<div class="eko">네가 고른 건 「${esc(q.opts[q.pick].w)}」 ${esc(q.opts[q.pick].p)}의 뜻이야</div>`:''}${ex&&ex.zh?`<div class="zh" style="margin-top:4px">${esc(fillZh(ex.zh))}</div><div class="eko">${esc(fillKo(ex.ko))}</div>`:''}</div>`; })():''}
-        <div class="row">
+      </div>
+      <div style="height:96px"></div>
+      <div class="row cnav">
           <button class="btn" id="prev" ${i===0?'disabled':''}>이전</button>
           <button class="btn primary" id="next" ${q.pick==null?'disabled':''}>${i===qs.length-1?'채점하기':'다음'}</button>
-        </div>
       </div>`;
     back.onclick=home;
     app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ if(q.pick!=null) return; q.pick=+b.dataset.k; q.py=true; if(q.opts[q.pick].id!==q.w.id && !q.w.isX && !S.wrong.includes(q.w.id)){ S.wrong.push(q.w.id); save(); } render(); });
