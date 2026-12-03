@@ -381,6 +381,19 @@ const byId = Object.fromEntries(WORDS.map(w=>[w.id,w]));
 const DEF_NAME = ['小美','Xiǎoměi','샤오메이'];
 let S = {days:{}, wrong:[], saved:[], learned:[], scores:{}, per:20, job:'', partner:true, onboarded:false, name:DEF_NAME[0], namePy:DEF_NAME[1], nameKo:DEF_NAME[2]};
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY)||'{}')); } catch(e){}
+/* 기기 동기화 (Cloudflare KV) — workers.dev 에서는 자동, 다른 곳은 설정에서 코드 넣으면 켜짐 */
+const ON_CF = /workers\.dev$/.test(location.hostname);
+const SYNC_BASE = ON_CF ? '' : 'https://hsk4.jiman0915.workers.dev';
+const syncOn = () => ON_CF || !!S.syncOn;
+if (!S.syncKey) S.syncKey = 'hsk-' + Math.random().toString(36).slice(2,8) + Math.random().toString(36).slice(2,6);
+let _pushT = null;
+function syncPush(){ if(!syncOn()) return; clearTimeout(_pushT); _pushT=setTimeout(()=>{ try{ fetch(SYNC_BASE+'/api/sync/'+S.syncKey,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(S)}).catch(()=>{}); }catch(e){} },1200); }
+async function syncPull(key, force){
+  try{ const r=await fetch(SYNC_BASE+'/api/sync/'+key,{cache:'no-store'}); if(!r.ok) return false; const o=await r.json();
+    if(o && typeof o==='object' && (force || (o.updatedAt||0) > (S.updatedAt||0))){ o.syncKey=key; if(!ON_CF) o.syncOn=true; localStorage.setItem(KEY, JSON.stringify(o)); return true; }
+  }catch(e){} return false;
+}
+if (syncOn()) syncPull(S.syncKey).then(ch=>{ let done=false; try{ done=sessionStorage.getItem('hskSynced'); }catch(e){} if(ch && !done){ try{ sessionStorage.setItem('hskSynced','1'); }catch(e){} location.reload(); } });
 /* 예전 형식(20단어 고정 Day) → 단어 단위 기록으로 옮기기 */
 if (S.days && Object.keys(S.days).length && !S.migrated){
   Object.entries(S.days).forEach(([d,st])=>{ d=+d; if(st.learned) WORDS.slice((d-1)*20,d*20).forEach(w=>{ if(!S.learned.includes(w.id)) S.learned.push(w.id); });
@@ -452,7 +465,7 @@ function exByKey(w,k){
 }
 const isSaved = k => S.saved.includes(k);
 function toggleSave(k){ if (isSaved(k)) S.saved = S.saved.filter(x=>x!==k); else S.saved.unshift(k); save(); toast(isSaved(k)?'예문 저장했어':'저장 취소했어'); }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} };
+const save = () => { S.updatedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} syncPush(); };
 const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const shuffle = a => { for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]} return a; };
 function dayWords(d){
@@ -896,6 +909,7 @@ function settingsSheet(first){
       <div class="row nm"><input id="nm" value="${esc(S.name)}" aria-label="이름 한자"><input id="nmp" value="${esc(S.namePy)}" aria-label="이름 병음"><input id="nmk" value="${esc(S.nameKo)}" aria-label="이름 한글"></div></div></div>
     <div class="q"><b>시험 날짜</b><span class="hint2">홈에 D-day랑 오늘 목표가 떠. 비우면 안 보여</span><input id="exd" type="date" class="cntin" value="${esc(S.exam||'')}" aria-label="시험 날짜"></div>
     <button class="btn primary wide" id="setSave">${first?'시작하기':'저장'}</button>
+    ${first?'':`<div class="q"><b>기기 동기화</b><span class="hint2">${syncOn()?'켜져 있어. 이 코드를 다른 폰에 넣으면 진도가 똑같이 이어져':'다른 폰의 코드를 넣고 불러오면 진도가 이어지고, 이 기기도 자동 저장돼'}</span><div class="row nm"><input id="syk" value="${esc(S.syncKey)}" aria-label="동기화 코드" autocapitalize="off"><button class="btn" id="syb">불러오기</button></div>${syncOn()?'':'<button class="btn wide" id="syon" style="margin-top:8px">이 기기 진도 클라우드에 저장 시작</button>'}</div>`}
     ${first?'':'<button class="btn wide" id="resetAll" style="margin-top:4px">진도 초기화 · Day 1부터 다시</button>'}
     ${first?'':`<details class="bk"><summary>기기 옮기기 · 백업</summary><div class="set">
       <label for="bk">진도는 이 기기에만 저장돼. 이 코드를 복사해서 다른 기기의 같은 칸에 붙여넣고 불러오기를 눌러.</label>
@@ -918,6 +932,8 @@ function settingsSheet(first){
   const ra=el.querySelector('#resetAll'); if(ra) ra.onclick=()=>{ if(!ra.dataset.arm){ ra.dataset.arm=1; ra.textContent='한 번 더 누르면 초기화돼 (설정은 그대로)'; ra.style.color='#c0392b'; return; }
     S.plan=[]; S.learned=[]; S.wrong=[]; S.scores={}; S.goal=null; save(); location.reload(); };
   const bc=el.querySelector('#bc'); if(bc) bc.onclick=async()=>{const t=el.querySelector('#bk');try{await navigator.clipboard.writeText(t.value);toast('복사했어');}catch(e){t.select();toast('선택해놨어, 직접 복사해');}};
+  const syb=el.querySelector('#syb'); if(syb) syb.onclick=async()=>{ const k=el.querySelector('#syk').value.trim().toLowerCase(); if(!/^[a-z0-9-]{6,40}$/.test(k)){ toast('코드 형식이 안 맞아'); return; } toast('불러오는 중…'); const ok=await syncPull(k,true); if(ok) location.reload(); else toast('그 코드로 저장된 진도가 없어'); };
+  const syon=el.querySelector('#syon'); if(syon) syon.onclick=()=>{ S.syncOn=true; save(); closePop(); home(); toast('클라우드 저장 켰어'); };
   const bl=el.querySelector('#bl'); if(bl) bl.onclick=()=>{try{const o=JSON.parse(el.querySelector('#bk').value);if(!o||typeof o!=='object')throw 0;localStorage.setItem(KEY,JSON.stringify(o));location.reload();}catch(e){toast('코드 형식이 안 맞아');}};
 }
 
