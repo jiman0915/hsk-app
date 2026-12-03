@@ -1010,7 +1010,7 @@ function learn(set){
       const nx=document.getElementById('nextEx'); if(nx) nx.onclick=()=>{exi++;render();};
       again.onclick=()=>{if(!S.wrong.includes(w.id)){S.wrong.push(w.id);save();}hist.push({w,known:false});queue.push(queue.shift());shown=false;exi=0;render();};
       got.onclick=()=>{hist.push({w,known:true});queue.shift();known++;shown=false;exi=0;render();};
-    } else show.onclick=()=>{shown=true;render();};
+    } else show.onclick=()=>{shown=true;render();sayWord(w);};
   }
   function ready(){
     if (set.kind==='day'){ markLearned(words); save(); }
@@ -1150,7 +1150,7 @@ function test(set, words){
           <button class="btn primary" id="next" ${q.pick==null?'disabled':''}>${i===qs.length-1?'채점하기':'다음'}</button>
       </div>`;
     back.onclick=home;
-    app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ if(q.pick!=null) return; q.pick=+b.dataset.k; q.py=true; if(q.opts[q.pick].id!==q.w.id && !q.w.isX && !S.wrong.includes(q.w.id)){ S.wrong.push(q.w.id); save(); } render(); });
+    app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ if(q.pick!=null) return; q.pick=+b.dataset.k; q.py=true; if(q.opts[q.pick].id!==q.w.id && !q.w.isX && !S.wrong.includes(q.w.id)){ S.wrong.push(q.w.id); save(); } render(); sayWord(q.w); });
     pyBtn.onclick=()=>{q.py=!q.py;render();};
     prev.onclick=()=>{i--;render();};
     next.onclick=()=>{ if(i<qs.length-1){i++;render();} else grade(); };
