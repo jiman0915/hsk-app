@@ -612,7 +612,7 @@ function courseDateLabel(d){ const b=new Date(...COURSE_START); b.setDate(b.getD
 /* AI 음성 (mp3 묶음) — 없으면 폰 TTS로 */
 const AUD = {}, AUD_DONE = {};
 const EXB = (typeof ON_CF!=='undefined' && ON_CF) ? '' : 'https://hsk4.jiman0915.workers.dev/';
-function audPre(name){ const base = name[0]==='e' ? EXB : ''; if(!AUD[name]) AUD[name]=fetch(`${base}audio/${name}.json`).then(r=>r.ok?r.json():{}).catch(()=>({})).then(m=>(AUD_DONE[name]=m)); return AUD[name]; }
+function audPre(name){ const base = name[0]==='e' ? EXB : ''; if(!AUD[name]) AUD[name]=fetch(`${base}audio/${name}.json?v=20261203m`).then(r=>r.ok?r.json():{}).catch(()=>({})).then(m=>(AUD_DONE[name]=m)); return AUD[name]; }
 const SPV={'女':'xx','男':'yx','N':'yy'};
 let player=null;
 function playSeq(srcs, done){
