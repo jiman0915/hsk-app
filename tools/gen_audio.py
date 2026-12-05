@@ -2,7 +2,7 @@
 edge-tts(Microsoft 신경망 음성) 우선, 안 되면 gTTS로 대체. 이미 있는 키는 건너뜀."""
 import asyncio, base64, json, os, sys, io, time
 
-VOICES = {"xx": "zh-CN-XiaoxiaoNeural", "yx": "zh-CN-YunxiNeural", "yy": "zh-CN-YunyangNeural", "yj": "zh-CN-YunjianNeural"}
+VOICES = {"xx": "zh-CN-XiaoxiaoNeural", "yx": "zh-CN-YunxiNeural", "yy": "zh-CN-YunyangNeural", "yj": "zh-CN-YunjianNeural", "kj": "ko-KR-InJoonNeural"}
 OUT = "docs/app/audio"
 man = json.load(open("tools/audio_manifest.json", encoding="utf-8"))
 os.makedirs(OUT, exist_ok=True)

@@ -614,7 +614,7 @@ function courseDateLabel(d){ const b=new Date(...COURSE_START); b.setDate(b.getD
 /* AI 음성 (mp3 묶음) — 없으면 폰 TTS로 */
 const AUD = {}, AUD_DONE = {};
 const EXB = (typeof ON_CF!=='undefined' && ON_CF) ? '' : 'https://hsk4.jiman0915.workers.dev/';
-function audPre(name){ const base = name[0]==='e' ? EXB : ''; if(!AUD[name]) AUD[name]=fetch(`${base}audio/${name}.json?v=20261203m`).then(r=>r.ok?r.json():{}).catch(()=>({})).then(m=>(AUD_DONE[name]=m)); return AUD[name]; }
+function audPre(name){ const base = (name[0]==='e'||name[0]==='k') ? EXB : ''; if(!AUD[name]) AUD[name]=fetch(`${base}audio/${name}.json?v=20261203m`).then(r=>r.ok?r.json():{}).catch(()=>({})).then(m=>(AUD_DONE[name]=m)); return AUD[name]; }
 const SPV={'女':'xx','男':'yx','N':'yy'};
 let player=null;
 function playSeq(srcs, done){
@@ -971,7 +971,7 @@ function speakP(t, lang){
     try{ const u=new SpeechSynthesisUtterance(t); u.lang=lang; u.rate= lang==='ko-KR'?1.05:0.9;
       const vs=speechSynthesis.getVoices().filter(v=>v.lang && v.lang.replace('_','-').toLowerCase().startsWith(lang.slice(0,2).toLowerCase())); if(vs[0]) u.voice=vs[0];
       u.onend=fin; u.onerror=fin; speechSynthesis.speak(u); }catch(e){ fin(); }
-    setTimeout(fin, 4000 + t.length*250);
+    setTimeout(fin, 1200 + t.length*(lang==='ko-KR'?110:220));
   });
 }
 function playP(b64){ return new Promise(res=>{ let done=false; const fin=()=>{ if(!done){ done=true; res(); } }; playSeq(['data:audio/mpeg;base64,'+b64], fin); setTimeout(fin, 15000); }); }
@@ -979,6 +979,12 @@ async function sayWordP(w){
   const ch='w'+Math.ceil(w.id/20); if(!w.isX){ try{ await audPre(ch); }catch(e){} }
   const m=AUD_DONE[ch]; if(m && m[w.id]) return playP(m[w.id]);
   return speakP(w.w,'zh-CN');
+}
+async function sayKoP(w, t){
+  t=String(t||'').trim(); const ch='k'+Math.ceil(w.id/20);
+  if(!w.isX){ try{ await Promise.race([audPre(ch), new Promise(r=>setTimeout(r,2500))]); }catch(e){} }
+  const m=AUD_DONE[ch]; if(m && m[t]) return playP(m[t]);
+  return speakP(t,'ko-KR');
 }
 async function sayZhP(t){
   t=String(t||'').trim();
@@ -1006,13 +1012,13 @@ function learn(set){
   async function autoLoop(){
     const run = ++autoRun; const alive = () => auto && run===autoRun;
     while (alive() && queue.length){
-      const w = queue[0]; shown=false; exi=0; render(); await wait(450); if(!alive()) return;
-      await sayWordP(w); if(!alive()) return; await wait(350);
+      const w = queue[0]; shown=false; exi=0; render(); if(!w.isX){ audPre('k'+Math.ceil(w.id/20)); audPre('e'+Math.ceil(w.id/20)); } await wait(300); if(!alive()) return;
+      await sayWordP(w); if(!alive()) return; await wait(250);
       shown=true; render(); await wait(250); if(!alive()) return;
-      await speakP(w.ko, 'ko-KR'); if(!alive()) return; await wait(350);
+      await sayKoP(w, w.ko); if(!alive()) return; await wait(250);
       const exs = exSlots(w); const ex = (exs[0]||{}).x;
-      if (ex && ex.zh){ await sayZhP(fillZh(ex.zh)); if(!alive()) return; await wait(300); await speakP(fillKo(ex.ko), 'ko-KR'); if(!alive()) return; }
-      await wait(1000); if(!alive()) return;
+      if (ex && ex.zh){ await sayZhP(fillZh(ex.zh)); if(!alive()) return; await wait(250); await sayKoP(w, fillKo(ex.ko)); if(!alive()) return; }
+      await wait(600); if(!alive()) return;
       if (queue.length<2){ auto=false; wakeOff(); render(); return; }
       hist.push({w:queue[0],known:false}); queue.push(queue.shift());
     }
