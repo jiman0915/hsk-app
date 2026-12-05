@@ -368,6 +368,8 @@ body{background:#f6f1e7}
 .brow .ic{width:36px;height:36px;border-radius:11px;background:#f4eee2;display:grid;place-items:center}
 .brow b{display:block;font-size:.93rem}.brow small{font-size:.75rem;color:#8a7f70}.brow .ar{margin-left:auto;font-size:1.2rem;color:#8a7f70}
 html,body,button,a,input,.card,.opt,.tian{touch-action:manipulation}
+.autob{margin-left:auto;margin-right:10px;border:1.5px solid #3166e0;color:#3166e0;background:#fff;border-radius:999px;padding:6px 12px;font-weight:800;font-size:.82rem}
+.autob.on{background:#3166e0;color:#fff}
 </style>
 
 <div class="wrap" id="app"></div>
@@ -966,6 +968,34 @@ function intro(d){
   startW.onclick=()=>learn({kind:'day', d, noIntro:true});
   window.scrollTo(0,0);
 }
+/* ---------- 자동 재생용 (Promise) ---------- */
+function speakP(t, lang){
+  return new Promise(res=>{
+    t=String(t||'').trim(); if(!t) return res();
+    let done=false; const fin=()=>{ if(!done){ done=true; res(); } };
+    const cap=window.Capacitor, tts=cap&&cap.isNativePlatform&&cap.isNativePlatform()&&cap.Plugins&&cap.Plugins.TextToSpeech;
+    if (tts){ tts.speak({text:t, lang, rate: lang==='ko-KR'?1.0:0.9}).then(fin,fin); return; }
+    try{ const u=new SpeechSynthesisUtterance(t); u.lang=lang; u.rate= lang==='ko-KR'?1.05:0.9;
+      const vs=speechSynthesis.getVoices().filter(v=>v.lang && v.lang.replace('_','-').toLowerCase().startsWith(lang.slice(0,2).toLowerCase())); if(vs[0]) u.voice=vs[0];
+      u.onend=fin; u.onerror=fin; speechSynthesis.speak(u); }catch(e){ fin(); }
+    setTimeout(fin, 4000 + t.length*250);
+  });
+}
+function playP(b64){ return new Promise(res=>{ let done=false; const fin=()=>{ if(!done){ done=true; res(); } }; playSeq(['data:audio/mpeg;base64,'+b64], fin); setTimeout(fin, 15000); }); }
+async function sayWordP(w){
+  const ch='w'+Math.ceil(w.id/20); if(!w.isX){ try{ await audPre(ch); }catch(e){} }
+  const m=AUD_DONE[ch]; if(m && m[w.id]) return playP(m[w.id]);
+  return speakP(w.w,'zh-CN');
+}
+async function sayZhP(t){
+  t=String(t||'').trim();
+  for(const k in AUD_DONE){ const m=AUD_DONE[k]; if(m && m[t]) return playP(m[t]); }
+  return speakP(t,'zh-CN');
+}
+let _wake=null;
+async function wakeOn(){ try{ if(navigator.wakeLock) _wake=await navigator.wakeLock.request('screen'); }catch(e){} }
+function wakeOff(){ try{ if(_wake){ _wake.release(); _wake=null; } }catch(e){} }
+
 function learn(set){
   if (set.kind==='day') freezeDay(set.d);
   const words = set.kind==='day' ? dayWords(set.d) : S.wrong.map(id=>byId[id]).filter(Boolean);
@@ -977,6 +1007,23 @@ function learn(set){
       queue = sv.q.map(id=>byId[id]); known = sv.n||0;
       hist = (sv.h||[]).map(([id,k])=>({w:byId[id],known:k})).filter(h=>h.w);
     } }
+  let auto = false, autoRun = 0;
+  const wait = ms => new Promise(r=>setTimeout(r,ms));
+  const stopAuto = () => { if(!auto) return; auto=false; autoRun++; stopSpeak(); wakeOff(); };
+  async function autoLoop(){
+    const run = ++autoRun; const alive = () => auto && run===autoRun;
+    while (alive() && queue.length){
+      const w = queue[0]; shown=false; exi=0; render(); await wait(450); if(!alive()) return;
+      await sayWordP(w); if(!alive()) return; await wait(350);
+      shown=true; render(); await wait(250); if(!alive()) return;
+      await speakP(w.ko, 'ko-KR'); if(!alive()) return; await wait(350);
+      const exs = exSlots(w); const ex = (exs[0]||{}).x;
+      if (ex && ex.zh){ await sayZhP(fillZh(ex.zh)); if(!alive()) return; await wait(300); await speakP(fillKo(ex.ko), 'ko-KR'); if(!alive()) return; }
+      await wait(1000); if(!alive()) return;
+      if (queue.length<2){ auto=false; wakeOff(); render(); return; }
+      hist.push({w:queue[0],known:false}); queue.push(queue.shift());
+    }
+  }
   const savePos = () => { S.learnPos = {k:LK, q:queue.map(w=>w.id), n:known, h:hist.slice(-80).map(h=>[h.w.id,h.known])}; save(); };
   const goPrev = () => { if(!hist.length) return; const h=hist.pop();
     if (h.known) known--; else { const i=queue.lastIndexOf(h.w); if(i>0) queue.splice(i,1); }
@@ -990,7 +1037,7 @@ function learn(set){
     const zh = fillZh(ex.zh);
     const zhMarked = esc(zh).split(esc(w.w)).join(`<mark>${esc(w.w)}</mark>`);
     app.innerHTML = `
-      <div class="top"><button class="back" id="back" aria-label="홈으로">←</button><b>${title} 외우기</b><span>${known} / ${words.length}</span></div>
+      <div class="top"><button class="back" id="back" aria-label="홈으로">←</button><b>${title} 외우기</b><button class="autob ${auto?'on':''}" id="autoB" aria-pressed="${auto}">${auto?'■ 정지':'▶ 자동'}</button><span>${known} / ${words.length}</span></div>
       <div class="bar"><i style="width:${known/words.length*100}%"></i></div>
       <div class="card study">
         <button class="nav l" id="prevW" aria-label="이전 단어" ${hist.length?'':'disabled'}>‹</button>
@@ -1014,6 +1061,8 @@ function learn(set){
         </div>
       </div>`;
     back.onclick = home;
+    app.querySelectorAll('button,.tian').forEach(b=>{ if(b.id!=='autoB') b.addEventListener('click', stopAuto, true); });
+    autoB.onclick = () => { if(auto){ stopAuto(); render(); } else { auto=true; wakeOn(); autoLoop(); } };
     prevW.onclick = goPrev; nextW.onclick = goNext;
     flip.onclick = ()=>{ if (shown) hanjaPop(w); else { shown=true; render(); } };
     const mk = app.querySelector('.ex mark'); if (mk) { mk.tabIndex=0; mk.setAttribute('role','button'); mk.onclick=()=>hanjaPop(w); }
