@@ -971,13 +971,20 @@ function learn(set){
   const words = set.kind==='day' ? dayWords(set.d) : S.wrong.map(id=>byId[id]).filter(Boolean);
   const title = set.kind==='day' ? `Day ${set.d}` : '오답노트';
   let queue = words.slice(), known = 0, shown = false, exi = 0, hist = [];
+  const LK = set.kind==='day' ? 'd'+set.d : 'wrong';
+  { const sv = S.learnPos && S.learnPos.k===LK ? S.learnPos : null;
+    if (sv && Array.isArray(sv.q) && sv.q.length && sv.q.every(id=>byId[id])) {
+      queue = sv.q.map(id=>byId[id]); known = sv.n||0;
+      hist = (sv.h||[]).map(([id,k])=>({w:byId[id],known:k})).filter(h=>h.w);
+    } }
+  const savePos = () => { S.learnPos = {k:LK, q:queue.map(w=>w.id), n:known, h:hist.slice(-80).map(h=>[h.w.id,h.known])}; save(); };
   const goPrev = () => { if(!hist.length) return; const h=hist.pop();
     if (h.known) known--; else { const i=queue.lastIndexOf(h.w); if(i>0) queue.splice(i,1); }
     queue.unshift(h.w); shown=false; exi=0; render(); };
   const goNext = () => { if(queue.length<2) return; hist.push({w:queue[0],known:false}); queue.push(queue.shift()); shown=false; exi=0; render(); };
   function render(){
     if (!queue.length){ lock(false); return ready(); }
-    lock(true);
+    lock(true); savePos();
     const w = queue[0]; if(!w.isX){ audPre('w'+Math.ceil(w.id/20)); audPre('e'+Math.ceil(w.id/20)); }
     const exs = exSlots(w); const slot = exs[exi % (exs.length||1)] || {}; const ex = slot.x || {}; const skey = `${w.id}:${slot.k}`;
     const zh = fillZh(ex.zh);
@@ -1020,7 +1027,8 @@ function learn(set){
     } else show.onclick=()=>{shown=true;render();sayWord(w);};
   }
   function ready(){
-    if (set.kind==='day'){ markLearned(words); save(); }
+    if (S.learnPos && S.learnPos.k===LK) delete S.learnPos;
+    if (set.kind==='day'){ markLearned(words); } save();
     app.innerHTML = `
       <div class="top"><button class="back" id="back" aria-label="홈으로">←</button><b>${title}</b><span>${words.length} / ${words.length}</span></div>
       <div class="card" style="text-align:center">
@@ -1132,15 +1140,22 @@ function test(set, words){
   if (set.kind==='day') freezeDay(set.d);
   lock(false);
   const title = set.kind==='day' ? `Day ${set.d}` : set.kind==='review' ? '누적' : '오답노트';
-  const qs = shuffle(words.slice()).map(w=>{
+  let qs = shuffle(words.slice()).map(w=>{
     const pool = shuffle(WORDS.filter(x=>x.id!==w.id && x.ko!==w.ko && x.w!==w.w && !tooSimilar(x.ko,w.ko)));
     const near = pool.filter(x=>x.k && w.k && x.k.split('·')[0]===w.k.split('·')[0]);
     const d = (near.length>=3?near:pool).slice(0,3);
     return {w, opts: shuffle([w,...d]), pick:null};
   });
   let i = 0;
+  const TK = set.kind + ':' + (set.d||'') + ':' + words.length;
+  { const sv = S.testPos && S.testPos.k===TK ? S.testPos : null;
+    if (sv && Array.isArray(sv.qs) && sv.qs.length===qs.length && sv.qs.every(([wid,ops])=>byId[wid] && ops.every(id=>byId[id]))) {
+      qs = sv.qs.map(([wid,ops,pick,py])=>({w:byId[wid], opts:ops.map(id=>byId[id]), pick:(pick==null?null:pick), py:!!py}));
+      i = Math.min(sv.i||0, qs.length-1);
+    } }
+  const saveTest = () => { S.testPos = {k:TK, i, qs:qs.map(q=>[q.w.id, q.opts.map(o=>o.id), q.pick, q.py?1:0])}; save(); };
   function render(){
-    const q = qs[i];
+    const q = qs[i]; saveTest();
     [qs[i],qs[i+1],qs[i+2]].forEach(x=>{ if(x && x.w && !x.w.isX) audPre('w'+Math.ceil(x.w.id/20)); });
     app.innerHTML = `
       <div class="top"><button class="back" id="back" aria-label="홈으로">←</button><b>${title} 시험</b><span>${i+1} / ${qs.length}</span></div>
@@ -1164,6 +1179,7 @@ function test(set, words){
     next.onclick=()=>{ if(i<qs.length-1){i++;render();} else grade(); };
   }
   function grade(){
+    if (S.testPos && S.testPos.k===TK) delete S.testPos;
     const wrong = qs.filter(q=>q.opts[q.pick].id!==q.w.id);
     const right = qs.length - wrong.length;
     const wrongIds = new Set(S.wrong);
