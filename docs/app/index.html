@@ -370,6 +370,16 @@ body{background:#f6f1e7}
 html,body,button,a,input,.card,.opt,.tian{touch-action:manipulation}
 .autob{margin-left:auto;margin-right:10px;border:1.5px solid #3166e0;color:#3166e0;background:#fff;border-radius:999px;padding:6px 12px;font-weight:800;font-size:.82rem}
 .autob.on{background:#3166e0;color:#fff}
+.brange{display:flex;align-items:center;gap:6px;width:100%;margin-top:10px;padding:10px 12px;border-radius:12px;background:#f4eee2;border:0;font-weight:800;font-size:.88rem;color:#221f1a;text-align:left}
+.brange span{margin-left:auto;font-weight:600;font-size:.76rem;color:#8a7f70}
+.rdov{position:fixed;inset:0;background:rgba(20,16,10,.38);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.rdsheet{background:#fff;width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));max-height:80vh;overflow:auto}
+.rdh{display:flex;align-items:center;justify-content:space-between}.rdh b{font-size:1.05rem}.rdh button{border:0;background:#f4eee2;width:34px;height:34px;border-radius:50%}
+.rdhint{font-size:.8rem;color:#8a7f70;margin:6px 0 12px}
+.rdgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.rdgrid button{padding:11px 0;border-radius:12px;border:1.5px solid #ebe2d1;background:#fff;font-weight:800;font-size:.86rem;color:#5e554a}
+.rdgrid button[aria-pressed="true"]{background:#3166e0;border-color:#3166e0;color:#fff}
+.rdrow{display:flex;gap:8px;margin:12px 0}.rdrow button{flex:1;padding:10px;border-radius:12px;border:0;background:#f4eee2;font-weight:700}
 </style>
 
 <div class="wrap" id="app"></div>
@@ -531,7 +541,9 @@ function home(){
     return `<button class="day ${cls}" data-d="${d}"><b>Day ${d}</b><small>${label}</small></button>`; };
   const sect = (a,b,t) => b>=a ? `<div class="sect">${t}</div><div class="days">${Array.from({length:b-a+1},(_,i)=>tiles(a+i)).join('')}</div>` : '';
   const n4end = S.plan.length + Math.ceil(remaining().filter(w=>w.g!=='o').length/WPD);
-  const pool = WORDS.concat(XWORDS).filter(w=>LEARNED.has(w.id));
+  const _rd = (Array.isArray(S.revDays)?S.revDays:[]).filter(d=>d>=1 && d<=NDAY);
+  const pool = (_rd.length ? [...new Set(_rd.flatMap(d=>dayWords(d)))] : WORDS.concat(XWORDS)).filter(w=>LEARNED.has(w.id));
+  const _fmtD = a => { a=[...a].sort((x,y)=>x-y); const r=[]; for(let i=0;i<a.length;){ let j=i; while(j+1<a.length && a[j+1]===a[j]+1) j++; r.push(i===j?`${a[i]}`:`${a[i]}–${a[j]}`); i=j+1; } return r.join(', '); };
   const learnedN = WORDS.filter(w=>LEARNED.has(w.id)).length;
   const defN = pool.length>=20 ? 20 : pool.length;
   const learnedDays = Array.from({length:NDAY},(_,i)=>i+1).filter(d=>dayInfo(d).learned);
@@ -574,7 +586,8 @@ function home(){
       <button id="savedGo" ${S.saved.length?'':'disabled'}><b style="color:#3166e0">${S.saved.length}</b><small>저장 예문</small></button>
     </div>
     <div class="bcard">
-      <div class="bttl"><b>누적 시험</b><small>${pool.length ? `외운 ${pool.length}단어에서 출제` : 'Day 하나 끝내면 열려'}</small></div>
+      <div class="bttl"><b>누적 시험</b><small>${pool.length ? `외운 ${pool.length}단어에서 출제` : (_rd.length?'고른 Day에 외운 단어가 없어':'Day 하나 끝내면 열려')}</small></div>
+      <button class="brange" id="revDays">📅 ${_rd.length ? 'Day '+_fmtD(_rd) : '전체 Day'} <span>▾ 범위 고르기</span></button>
       <div class="seg bchips" role="group" aria-label="문제 수">${[10,20,30].map(n=>`<button data-n="${n}" ${pool.length>=n?'':'disabled'} aria-pressed="${n===defN}">${n}</button>`).join('')}<button id="cntMine" ${pool.length?'':'disabled'} aria-pressed="false">직접</button><button data-n="${pool.length}" id="cntAll" ${pool.length?'':'disabled'} aria-pressed="${defN===pool.length&&pool.length>0&&![10,20,30].includes(pool.length)}">전체</button></div>
       <input id="cntIn" class="cntin" type="number" min="1" max="${pool.length||1}" placeholder="문제 수 입력 (최대 ${pool.length})" aria-label="문제 수 직접 입력" hidden>
       <button class="bwide" id="revGo" ${pool.length?'':'disabled'}>시험 보기</button>
@@ -600,6 +613,25 @@ function home(){
   cntMine.onclick=()=>{segBtns().forEach(x=>x.setAttribute('aria-pressed',x===cntMine));cntIn.hidden=false;cntIn.focus();};
   cntIn.oninput=()=>{let v=parseInt(cntIn.value,10); if(v>pool.length){ v=pool.length; cntIn.value=v; toast(`최대 ${pool.length}문제까지야`); } if(v>0) cnt=v;};
   revGo.onclick=()=>{ if(!pool.length) return; test({kind:'review'}, shuffle(pool.slice()).slice(0,Math.max(1,cnt))); };
+  revDays.onclick=()=>{
+    const avail = Array.from({length:NDAY},(_,i)=>i+1).filter(d=>dayWords(d).some(w=>LEARNED.has(w.id)));
+    if(!avail.length){ toast('외운 Day가 아직 없어'); return; }
+    const sel = new Set(_rd);
+    const ov = document.createElement('div'); ov.className='rdov';
+    const draw = () => { ov.innerHTML = `<div class="rdsheet"><div class="rdh"><b>누적 시험 범위</b><button id="rdx" aria-label="닫기">✕</button></div>
+      <div class="rdhint">여러 개 골라도 돼. 아무것도 안 고르면 외운 단어 전체에서 나와.</div>
+      <div class="rdgrid">${avail.map(d=>`<button data-d="${d}" aria-pressed="${sel.has(d)}">Day ${d}</button>`).join('')}</div>
+      <div class="rdrow"><button id="rdall">전부 선택</button><button id="rdnone">선택 해제</button></div>
+      <button class="bwide" id="rdok">${sel.size?`Day ${_fmtD([...sel])} 로 시험`:'전체 Day로 시험'}</button></div>`;
+      ov.querySelectorAll('.rdgrid button').forEach(b=>b.onclick=()=>{ const d=+b.dataset.d; sel.has(d)?sel.delete(d):sel.add(d); draw(); });
+      ov.querySelector('#rdall').onclick=()=>{ avail.forEach(d=>sel.add(d)); draw(); };
+      ov.querySelector('#rdnone').onclick=()=>{ sel.clear(); draw(); };
+      ov.querySelector('#rdx').onclick=()=>ov.remove();
+      ov.querySelector('#rdok').onclick=()=>{ S.revDays=[...sel].sort((a,b)=>a-b); save(); ov.remove(); home(); };
+    };
+    ov.onclick=e=>{ if(e.target===ov) ov.remove(); };
+    draw(); document.body.appendChild(ov);
+  };
   document.getElementById('wrongGo').onclick=()=>learn({kind:'wrong'});
   document.getElementById('savedGo').onclick=savedView;
   window.scrollTo(0,0);
