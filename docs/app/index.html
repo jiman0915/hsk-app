@@ -383,6 +383,20 @@ html,body,button,a,input,.card,.opt,.tian{touch-action:manipulation}
 .wbtn{position:absolute;top:14px;left:58px;z-index:3;font-size:.78rem;font-weight:800;padding:7px 12px;border-radius:99px;border:1.5px solid #e7b4b4;background:#fff;color:#c24141}
 .wbtn.on{background:#c24141;border-color:#c24141;color:#fff}
 .wbtn.t{left:12px;top:12px}
+.xtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 10px}
+.xtabs button{padding:9px 0;border-radius:11px;border:0;background:#f4eee2;font-weight:800;color:#5e554a}
+.xtabs button[aria-pressed="true"]{background:#221f1a;color:#fff}
+.xlist{display:grid;gap:10px;margin:12px 0 30px}
+.xitem{background:#fff;border:1px solid #ebe2d1;border-radius:18px;padding:14px}
+.xh{display:flex;align-items:center;gap:6px}.xh .lsay{margin-left:auto}
+.xt{font-size:.72rem;font-weight:800;padding:3px 9px;border-radius:99px}.xt.n{background:#fff4d6;color:#b45309}.xt.f{background:#eaf0ff;color:#3166e0}
+.xd{font-size:.72rem;color:#8a7f70;font-weight:700}.xd.ok{color:#2f7a4a}
+.xw{font-family:'Noto Sans SC',sans-serif;font-size:1.45rem;font-weight:800;margin-top:6px}.xw span{font-family:inherit;font-size:.9rem;font-weight:600;color:#3166e0;margin-left:4px}
+.xk{font-weight:800;margin-top:2px}.xwhy{font-size:.86rem;color:#5e554a;margin-top:6px;line-height:1.6}
+.xe{display:flex;gap:10px;margin-top:10px;padding-top:10px;border-top:1px dashed #ebe2d1}.xe .zh{font-family:'Noto Sans SC',sans-serif;line-height:1.6}
+.lsay.sm{flex:0 0 30px;height:30px;font-size:.8rem}
+#xq{width:100%;box-sizing:border-box;display:block}
+.xh .lsay{flex:0 0 34px;width:34px;height:34px;font-size:.9rem;padding:0}
 </style>
 
 <div class="wrap" id="app"></div>
@@ -595,8 +609,10 @@ function home(){
       <input id="cntIn" class="cntin" type="number" min="1" max="${pool.length||1}" placeholder="문제 수 입력 (최대 ${pool.length})" aria-label="문제 수 직접 입력" hidden>
       <button class="bwide" id="revGo" ${pool.length?'':'disabled'}>시험 보기</button>
     </div>
+    <button class="brow" id="exprGo"><span class="ic">💬</span><span><b>신조어·표현 모아보기</b><small>신조어 ${XWORDS.filter(x=>x.tag==='신조어').length} · 재밌는 표현 ${XWORDS.filter(x=>x.tag!=='신조어').length} · 외운 것 ${XWORDS.filter(x=>LEARNED.has(x.id)).length}</small></span><span class="ar">›</span></button>
     <button class="brow" id="allDays"><span class="ic">📅</span><span><b>Day 전체 보기</b><small>${doneDays} / ${NDAY} Day 완료 · 지난 Day 다시 하기</small></span><span class="ar">›</span></button>
 `;
+  exprGo.onclick=exprView;
   { const a2=document.getElementById('allDays2'); if(a2) a2.onclick=()=>allDays.click(); const a3=document.getElementById('allDays3'); if(a3) a3.onclick=()=>allDays.click(); }
   allDays.onclick=()=>{
     closePop(); const el=document.createElement('div'); el.className='pop'; el.id='pop';
@@ -941,6 +957,34 @@ function sectionRun(d,k){
     } else { i=0; render(); toast('모범 답안이랑 비교해봐'); }
   }
   render();
+}
+
+
+/* ---------- 신조어·표현 모아보기 ---------- */
+function exprView(){
+  stopSpeak(); lock(false);
+  let tab = 'all', q = '';
+  const dayOf = {}; (S.plan||[]).forEach((p,i)=>(p.x||[]).forEach(id=>{ if(!dayOf[id]) dayOf[id]=i+1; }));
+  XWORDS.forEach((x,k)=>{ if(!dayOf[x.id]) dayOf[x.id]=Math.floor(k/2)+1; });
+  function draw(){
+    const qq=q.trim().toLowerCase();
+    const list = XWORDS.filter(x=> (tab==='all' || (tab==='new'?x.tag==='신조어':x.tag!=='신조어')) && (!qq || (x.w+x.p+x.ko+(x.why||'')).toLowerCase().includes(qq)));
+    app.innerHTML = `
+      <div class="top"><button class="back" id="back" aria-label="홈으로">←</button><b>신조어·표현 모아보기</b><span>${list.length}</span></div>
+      <div class="xtabs">${[['all','전체'],['new','신조어'],['fun','재밌는 표현']].map(([k,l])=>`<button data-t="${k}" aria-pressed="${tab===k}">${l}</button>`).join('')}</div>
+      <input id="xq" class="cntin" placeholder="검색 (한자·병음·뜻)" value="${esc(q)}" aria-label="검색">
+      <div class="xlist">${list.map(x=>{ const e=x.ex[0]||{}; const zh=fillZh(e.zh); return `<div class="xitem">
+        <div class="xh"><span class="xt ${x.tag==='신조어'?'n':'f'}">${x.tag}</span><span class="xd">Day ${dayOf[x.id]}</span>${LEARNED.has(x.id)?'<span class="xd ok">✓ 외움</span>':''}<button class="lsay" data-t="${esc(x.w)}" aria-label="듣기">🔊</button></div>
+        <div class="xw">${esc(x.w)} <span>${esc(x.p)}</span></div><div class="xk">${esc(x.ko)}</div>
+        ${x.why?`<div class="xwhy">${esc(x.why)}</div>`:''}
+        ${zh?`<div class="xe"><button class="lsay sm" data-t="${esc(zh)}" aria-label="예문 듣기">🔊</button><div><div class="zh">${esc(zh)}</div><div class="eko">${esc(fillPy(e.py||''))}</div><div class="eko">${esc(fillKo(e.ko||''))}</div></div></div>`:''}
+      </div>`; }).join('') || '<div class="hint">검색 결과가 없어</div>'}</div>`;
+    back.onclick=home;
+    app.querySelectorAll('.xtabs button').forEach(b=>b.onclick=()=>{ tab=b.dataset.t; draw(); });
+    const xq=document.getElementById('xq'); xq.oninput=()=>{ q=xq.value; const pos=xq.selectionStart; draw(); const n=document.getElementById('xq'); n.focus(); try{n.setSelectionRange(pos,pos);}catch(e){} };
+    app.querySelectorAll('.lsay').forEach(b=>b.onclick=()=>sayAny(b.dataset.t));
+  }
+  draw(); window.scrollTo(0,0);
 }
 
 /* ---------- 설정 시트 ---------- */
