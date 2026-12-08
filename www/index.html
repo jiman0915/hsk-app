@@ -918,6 +918,7 @@ function settingsSheet(first){
       <div class="row nm"><input id="nm" value="${esc(S.name)}" aria-label="이름 한자"><input id="nmp" value="${esc(S.namePy)}" aria-label="이름 병음"><input id="nmk" value="${esc(S.nameKo)}" aria-label="이름 한글"></div></div></div>
     <div class="q"><b>시험 날짜</b><span class="hint2">홈에 D-day랑 오늘 목표가 떠. 비우면 안 보여</span><input id="exd" type="date" class="cntin" value="${esc(S.exam||'')}" aria-label="시험 날짜"></div>
     <button class="btn primary wide" id="setSave">${first?'시작하기':'저장'}</button>
+    ${first?'':`<div class="q"><b>자동 발음</b><span class="hint2">뜻 보기·시험 답 누를 때 발음이 저절로 나와. 꺼도 🔊 버튼은 그대로 돼</span><div class="chips" id="asay"><button data-v="1" aria-pressed="${S.autoSay!==false}">켜기</button><button data-v="0" aria-pressed="${S.autoSay===false}">끄기</button></div></div>`}
     ${first?'':`<div class="q"><b>기기 동기화</b><span class="hint2">${syncOn()?'켜져 있어. 이 코드를 다른 폰에 넣으면 진도가 똑같이 이어져':'다른 폰의 코드를 넣고 불러오면 진도가 이어지고, 이 기기도 자동 저장돼'}</span><div class="row nm"><input id="syk" value="${esc(S.syncKey)}" aria-label="동기화 코드" autocapitalize="off"><button class="btn" id="syb">불러오기</button></div>${syncOn()?'':'<button class="btn wide" id="syon" style="margin-top:8px">이 기기 진도 클라우드에 저장 시작</button>'}</div>`}
     ${first?'':'<button class="btn wide" id="resetAll" style="margin-top:4px">진도 초기화 · Day 1부터 다시</button>'}
     ${first?'':`<details class="bk"><summary>기기 옮기기 · 백업</summary><div class="set">
@@ -941,6 +942,7 @@ function settingsSheet(first){
   const ra=el.querySelector('#resetAll'); if(ra) ra.onclick=()=>{ if(!ra.dataset.arm){ ra.dataset.arm=1; ra.textContent='한 번 더 누르면 초기화돼 (설정은 그대로)'; ra.style.color='#c0392b'; return; }
     S.plan=[]; S.learned=[]; S.wrong=[]; S.scores={}; S.goal=null; save(); location.reload(); };
   const bc=el.querySelector('#bc'); if(bc) bc.onclick=async()=>{const t=el.querySelector('#bk');try{await navigator.clipboard.writeText(t.value);toast('복사했어');}catch(e){t.select();toast('선택해놨어, 직접 복사해');}};
+  el.querySelectorAll('#asay button').forEach(b=>b.onclick=()=>{ S.autoSay = b.dataset.v==='1'; save(); el.querySelectorAll('#asay button').forEach(x=>x.setAttribute('aria-pressed', String(x===b))); toast(S.autoSay?'자동 발음 켰어':'자동 발음 껐어'); });
   const syb=el.querySelector('#syb'); if(syb) syb.onclick=async()=>{ const k=el.querySelector('#syk').value.trim().toLowerCase(); if(!/^[a-z0-9-]{6,40}$/.test(k)){ toast('코드 형식이 안 맞아'); return; } toast('불러오는 중…'); const ok=await syncPull(k,true); if(ok) location.reload(); else toast('그 코드로 저장된 진도가 없어'); };
   const syon=el.querySelector('#syon'); if(syon) syon.onclick=()=>{ S.syncOn=true; save(); closePop(); home(); toast('클라우드 저장 켰어'); };
   const bl=el.querySelector('#bl'); if(bl) bl.onclick=()=>{try{const o=JSON.parse(el.querySelector('#bk').value);if(!o||typeof o!=='object')throw 0;localStorage.setItem(KEY,JSON.stringify(o));location.reload();}catch(e){toast('코드 형식이 안 맞아');}};
@@ -1079,7 +1081,7 @@ function learn(set){
       const nx=document.getElementById('nextEx'); if(nx) nx.onclick=()=>{exi++;render();};
       again.onclick=()=>{if(!S.wrong.includes(w.id)){S.wrong.push(w.id);save();}hist.push({w,known:false});queue.push(queue.shift());shown=false;exi=0;render();};
       got.onclick=()=>{hist.push({w,known:true});queue.shift();known++;shown=false;exi=0;render();};
-    } else show.onclick=()=>{shown=true;render();sayWord(w);};
+    } else show.onclick=()=>{shown=true;render();if(S.autoSay!==false)sayWord(w);};
   }
   function ready(){
     if (S.learnPos && S.learnPos.k===LK) delete S.learnPos;
@@ -1228,7 +1230,7 @@ function test(set, words){
           <button class="btn primary" id="next" ${q.pick==null?'disabled':''}>${i===qs.length-1?'채점하기':'다음'}</button>
       </div>`;
     back.onclick=home;
-    app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ if(q.pick!=null) return; q.pick=+b.dataset.k; q.py=true; if(q.opts[q.pick].id!==q.w.id && !q.w.isX && !S.wrong.includes(q.w.id)){ S.wrong.push(q.w.id); save(); } render(); sayWord(q.w); });
+    app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ if(q.pick!=null) return; q.pick=+b.dataset.k; q.py=true; if(q.opts[q.pick].id!==q.w.id && !q.w.isX && !S.wrong.includes(q.w.id)){ S.wrong.push(q.w.id); save(); } render(); if(S.autoSay!==false) sayWord(q.w); });
     pyBtn.onclick=()=>{q.py=!q.py;render();};
     prev.onclick=()=>{i--;render();};
     next.onclick=()=>{ if(i<qs.length-1){i++;render();} else grade(); };
