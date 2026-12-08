@@ -383,7 +383,14 @@ const SYNC_BASE = ON_CF ? '' : 'https://hsk4.jiman0915.workers.dev';
 const syncOn = () => ON_CF || !!S.syncOn;
 if (!S.syncKey) S.syncKey = 'hsk-' + Math.random().toString(36).slice(2,8) + Math.random().toString(36).slice(2,6);
 let _pushT = null;
-function syncPush(){ if(!syncOn()) return; clearTimeout(_pushT); _pushT=setTimeout(()=>{ try{ fetch(SYNC_BASE+'/api/sync/'+S.syncKey,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(S)}).catch(()=>{}); }catch(e){} },1200); }
+/* KV 무료 쓰기 한도(하루 1,000번) 아끼기: 최대 3분에 한 번 + 화면 나갈 때만 저장 */
+let _lastPush = 0, _dirty = false;
+function _doPush(keep){ if(!syncOn() || !_dirty) return; _dirty=false; _lastPush=Date.now(); clearTimeout(_pushT); _pushT=null;
+  try{ fetch(SYNC_BASE+'/api/sync/'+S.syncKey,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(S),keepalive:!!keep}).catch(()=>{}); }catch(e){} }
+function syncPush(){ if(!syncOn()) return; _dirty=true; if(_pushT) return;
+  const wait=Math.max(5000, 180000-(Date.now()-_lastPush)); _pushT=setTimeout(()=>_doPush(false), wait); }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') _doPush(true); });
+window.addEventListener('pagehide',()=>_doPush(true));
 async function syncPull(key, force){
   try{ const r=await fetch(SYNC_BASE+'/api/sync/'+key,{cache:'no-store'}); if(!r.ok) return false; const o=await r.json();
     if(o && typeof o==='object' && (force || (o.updatedAt||0) > (S.updatedAt||0))){ o.syncKey=key; if(!ON_CF) o.syncOn=true; localStorage.setItem(KEY, JSON.stringify(o)); return true; }
