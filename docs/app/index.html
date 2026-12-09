@@ -398,6 +398,8 @@ html,body,button,a,input,.card,.opt,.tian{touch-action:manipulation}
 .autob{white-space:nowrap;padding:6px 10px;font-size:.78rem;margin-right:6px}
 .top b,.top span{white-space:nowrap}
 .top b{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.qtian{cursor:pointer}
+.qtr{font-family:'Noto Serif TC','Noto Sans TC',serif;font-size:1.25rem;color:#8a7f70;margin-top:6px;letter-spacing:.08em}
 </style>
 
 <div class="wrap" id="app"></div>
@@ -1307,7 +1309,7 @@ function test(set, words){
       <div class="bar"><i style="width:${i/qs.length*100}%"></i></div>
       <div class="card qcard">
         <button class="pybtn" id="pyBtn" aria-pressed="${!!q.py}">${q.py?'병음 숨기기':'병음 보기'}</button>
-        <div class="tian qtian">${q.py?`<div class="py qpy">${esc(q.w.p)}</div>`:''}<div class="han">${esc(q.w.w)}</div></div>
+        <div class="tian qtian" id="qflip" role="button" tabindex="0" aria-label="번체 보기">${q.py?`<div class="py qpy">${esc(q.w.p)}</div>`:''}<div class="han">${esc(q.w.w)}</div>${q.tr?`<div class="qtr">繁 ${esc((q.w.c||[]).map(c=>c[1]||c[0]).join('')||q.w.w)}</div>`:''}</div>
         <div class="opts">${q.opts.map((o,k)=>`<button class="opt ${q.pick!=null?(o.id===q.w.id?'right':(q.pick===k?'wrongp':'')):''}" data-k="${k}" aria-pressed="${q.pick===k}" ${q.pick!=null?'disabled':''}>${esc(o.ko)}</button>`).join('')}</div>
         ${q.pick!=null?(()=>{ const ok=q.opts[q.pick].id===q.w.id; const ex=Array.isArray(q.w.ex)?(q.w.ex[1]||q.w.ex[0]):q.w.ex;
           return `<div class="fb ${ok?'ok':'ng'}"><b>${ok?'⭕ 맞았어':'❌ 틀렸어 · 오답노트에 넣었어'}</b><div><span class="zh">${esc(q.w.w)}</span> ${esc(q.w.p)} · ${esc(q.w.ko)}</div>${!ok?`<div class="eko">네가 고른 건 「${esc(q.opts[q.pick].w)}」 ${esc(q.opts[q.pick].p)}의 뜻이야</div>`:''}${ex&&ex.zh?`<div class="zh" style="margin-top:4px">${esc(fillZh(ex.zh))}</div><div class="eko">${esc(fillKo(ex.ko))}</div>`:''}</div>`; })():''}
@@ -1320,6 +1322,7 @@ function test(set, words){
     back.onclick=home;
     app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ if(q.pick!=null) return; q.pick=+b.dataset.k; q.py=true; if(q.opts[q.pick].id!==q.w.id && !q.w.isX && !S.wrong.includes(q.w.id)){ S.wrong.push(q.w.id); save(); } render(); if(S.autoSay!==false) sayWord(q.w); });
     pyBtn.onclick=()=>{q.py=!q.py;render();};
+    { const qf=document.getElementById('qflip'); if(qf) qf.onclick=()=>{ if(q.pick!=null && !q.w.isX){ hanjaPop(q.w); } else { q.tr=!q.tr; render(); } }; }
     prev.onclick=()=>{i--;render();};
     next.onclick=()=>{ if(i<qs.length-1){i++;render();} else grade(); };
   }
