@@ -410,6 +410,34 @@ html,body,button,a,input,.card,.opt,.tian{touch-action:manipulation}
 .top b{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .qtian{cursor:pointer}
 .qtr{font-family:'Noto Serif TC','Noto Sans TC',serif;font-size:1.25rem;color:#8a7f70;margin-top:6px;letter-spacing:.08em}
+.lkintro{background:#fff8e6;border:1px solid #f0dca8;border-radius:14px;padding:12px 14px;line-height:1.6;margin:4px 0 12px}
+.lkm{background:#fff;border:1px solid #ebe2d1;border-radius:16px;padding:12px 14px;margin-bottom:8px}
+.lkm p{margin:4px 0 6px;color:#5e554a;font-size:.9rem;line-height:1.55}
+.lke{font-family:'Noto Sans SC','Noto Sans KR',sans-serif;background:#f4eee2;border-radius:10px;padding:7px 10px;font-size:.88rem}
+.lkh{margin:18px 2px 8px;font-size:1rem}
+.lkrad{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.lkrad div{background:#fff;border:1px solid #ebe2d1;border-radius:12px;padding:8px 10px;display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center}
+.lkrad em{font-style:normal;font-family:'Noto Sans SC',sans-serif;font-size:1.25rem;font-weight:800;grid-row:span 2}
+.lkrad b{font-size:.85rem}.lkrad span{font-family:'Noto Sans SC',sans-serif;font-size:.8rem;color:#8a7f70}
+.lkc{grid-template-columns:repeat(5,1fr)}.lkc button{font-size:.75rem;padding:8px 0}
+.lkk{font-family:'Noto Sans SC','Noto Sans KR',sans-serif;font-size:1.05rem}
+.lkrow{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px}
+.lkch{flex:1 1 30%;min-width:88px;background:#f8f4ec;border:1px solid #ebe2d1;border-radius:12px;padding:8px 6px;display:grid;justify-items:center;gap:1px;color:#221f1a;font:inherit}
+.lkch em{font-style:normal;font-family:'Noto Sans SC',sans-serif;font-size:1.9rem;font-weight:800;line-height:1.15}
+.lkch i{font-style:normal;color:#3166e0;font-size:.8rem;font-weight:700}.lkch b{font-size:.82rem}
+.lkch small{font-family:'Noto Sans SC','Noto Sans KR',sans-serif;font-size:.72rem;color:#8a7f70;text-align:center}
+.lkrow.sm .lkch em{font-size:1.4rem}
+.lkkey{font-size:.88rem;line-height:1.55;font-family:'Noto Sans KR','Noto Sans SC',sans-serif}
+.lktip{font-size:.86rem;line-height:1.55;color:#7a5a12;background:#fff8e6;border-radius:10px;padding:7px 10px;margin-top:6px;font-family:'Noto Sans KR','Noto Sans SC',sans-serif}
+.lkq{background:#fff;border:1px solid #ebe2d1;border-radius:20px;padding:22px 14px;text-align:center;margin:12px 0}
+.lkqw{font-family:'Noto Sans SC',sans-serif;font-size:2.6rem;font-weight:800;letter-spacing:.05em}
+.lkqm{font-weight:800;margin-top:4px}.lkqs{color:#8a7f70;font-size:.85rem;margin-top:8px}
+.lkopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px}
+.lko{font-family:'Noto Sans SC',sans-serif;font-size:2rem;font-weight:800;padding:14px 0;border-radius:16px;border:2px solid #ebe2d1;background:#fff;color:#221f1a}
+.lko.ok{border-color:#2f7a4a;background:#e7f5ec;color:#2f7a4a}.lko.no{border-color:#e5484d;background:#fde8e8;color:#e5484d}
+.lkfb{margin-top:12px;background:#fff;border:1px solid #ebe2d1;border-radius:16px;padding:12px 14px}
+.lkfb.ok>b{color:#2f7a4a}.lkfb.no>b{color:#e5484d}
+.lkres{text-align:center;margin:20px 0}.lkres .big{font-size:2.6rem;font-weight:800}
 </style>
 
 <div class="wrap" id="app"></div>
@@ -622,10 +650,11 @@ function home(){
       <input id="cntIn" class="cntin" type="number" min="1" max="${pool.length||1}" placeholder="문제 수 입력 (최대 ${pool.length})" aria-label="문제 수 직접 입력" hidden>
       <button class="bwide" id="revGo" ${pool.length?'':'disabled'}>시험 보기</button>
     </div>
+    <button class="brow" id="lookGo"><span class="ic">🔍</span><span><b>헷갈리는 한자 구별</b><small>구별하는 법 6가지 · 비교 카드 ${LK.length}세트 · 구별 퀴즈</small></span><span class="ar">›</span></button>
     <button class="brow" id="exprGo"><span class="ic">💬</span><span><b>신조어·표현 모아보기</b><small>신조어 ${XWORDS.filter(x=>x.tag==='신조어').length} · 재밌는 표현 ${XWORDS.filter(x=>x.tag!=='신조어').length} · 외운 것 ${XWORDS.filter(x=>LEARNED.has(x.id)).length}</small></span><span class="ar">›</span></button>
     <button class="brow" id="allDays"><span class="ic">📅</span><span><b>Day 전체 보기</b><small>${doneDays} / ${NDAY} Day 완료 · 지난 Day 다시 하기</small></span><span class="ar">›</span></button>
 `;
-  exprGo.onclick=exprView;
+  exprGo.onclick=exprView; lookGo.onclick=lookView;
   { const a2=document.getElementById('allDays2'); if(a2) a2.onclick=()=>allDays.click(); const a3=document.getElementById('allDays3'); if(a3) a3.onclick=()=>allDays.click(); }
   allDays.onclick=()=>{
     closePop(); const el=document.createElement('div'); el.className='pop'; el.id='pop';
@@ -996,6 +1025,133 @@ function exprView(){
     app.querySelectorAll('.xtabs button').forEach(b=>b.onclick=()=>{ tab=b.dataset.t; draw(); });
     const xq=document.getElementById('xq'); xq.oninput=()=>{ q=xq.value; const pos=xq.selectionStart; draw(); const n=document.getElementById('xq'); n.focus(); try{n.setSelectionRange(pos,pos);}catch(e){} };
     app.querySelectorAll('.lsay').forEach(b=>b.onclick=()=>sayAny(b.dataset.t));
+  }
+  draw(); window.scrollTo(0,0);
+}
+
+
+const LK_METHODS=[
+ {t:'① 부수부터 봐',d:'한자 왼쪽·위·아래에 붙은 부수가 뜻을 알려줘. 모양이 비슷하면 부수만 먼저 확인해.',e:'喝(口 입으로 마시다) / 渴(氵 물이 그립다 = 목마르다)'},
+ {t:'② 나머지는 소리 힌트',d:'한자의 80%는 "뜻 부수 + 소리 부분"이야. 소리 부분이 같으면 발음도 비슷해.',e:'青 qīng → 清 qīng · 请 qǐng · 情 qíng · 晴 qíng · 睛 jīng · 精 jīng'},
+ {t:'③ 획 하나 차이는 이야기로',d:'점이나 획 하나 차이는 눈으로는 안 외워져. 짧은 이야기를 하나 붙여.',e:'午(낮)는 위가 막혀 있고, 牛(소)는 뿔이 위로 뚫고 나와'},
+ {t:'④ 한국 한자로 연결',d:'번체·한국 한자음을 떠올리면 같은 소리 글자를 구별할 수 있어.',e:'坐(앉을 좌, 좌석에 앉다) vs 座(자리 좌, 좌석) — 지붕 广 있으면 장소'},
+ {t:'⑤ 짝 단어로 고정',d:'글자 하나만 외우지 말고 늘 붙어 다니는 단어로 외워. 시험에서도 단어 단위로 나와.',e:'已 → 已经(이미) / 己 → 自己(자기)'},
+ {t:'⑥ 소리 같으면 자리·문법으로',d:'발음이 완전히 같은 글자는 문장 속 위치로 구별해.',e:'的(명사 앞) · 地(동사 앞) · 得(동사 뒤)'}
+];
+const LK_RAD=[['氵','물','河 洗 渴'],['冫','얼음·차가움','冷 凉 冰'],['忄 / 心','마음','忙 情 / 忘 想'],['扌','손 동작','打 找 抱'],['口','입','吃 喝 唱'],['讠','말','说 话 请'],['饣','밥','饭 饿 饱'],['钅','쇠·돈','钱 铁 钢'],['贝','돈·재물','贵 费 赚'],['衤','옷','衬 裤 袜'],['礻','신·예절','礼 祝 福'],['月','몸(고기)','脸 腿 胖'],['目','눈','眼 睛 看'],['足','발','跑 跳 踢'],['辶','길·움직임','送 进 远'],['亻','사람','他 住 休'],['彳','걷기·길','往 很 得'],['艹','풀','草 花 茶'],['宀','집','家 室 安'],['疒','병','病 疼 瘦'],['犭','짐승','狗 猫 猜'],['纟','실','红 线 经'],['⺮','대나무','笔 筷 笑'],['火 / 灬','불','烤 烧 / 热 照']];
+const LK=[
+ {c:'획 차이',k:'已 · 己 · 巳',it:[['已','yǐ','이미','已经','이미'],['己','jǐ','자기','自己','자기'],['巳','sì','뱀(12지)','巳时','사시(오전 9~11시)']],key:'오른쪽 위 끝: 己는 활짝 열림, 已는 반쯤 닫힘, 巳는 완전히 닫힘',tip:'"자기(己)는 마음을 열고, 이미(已) 반쯤 닫혔고, 뱀(巳)은 꽉 막혔다"'},
+ {c:'획 차이',k:'土 · 士',it:[['土','tǔ','흙','土地','토지'],['士','shì','선비','博士','박사']],key:'土는 아래 가로획이 길고, 士는 위 가로획이 길어',tip:'흙(土)은 땅이 넓으니 아래가 길다 / 선비(士)는 머리가 크니 위가 길다'},
+ {c:'획 차이',k:'未 · 末',it:[['未','wèi','아직 ~않다','未来','미래'],['末','mò','끝','周末','주말']],key:'未는 위 가로획이 짧고, 末은 위 가로획이 길어',tip:'끝(末)은 맨 위가 제일 길게 뻗은 끝자락 / 미래(未)는 아직 덜 자라 위가 짧아'},
+ {c:'획 차이',k:'午 · 牛',it:[['午','wǔ','낮','中午','정오'],['牛','niú','소','牛奶','우유']],key:'牛는 세로획이 위로 뚫고 나와(뿔), 午는 안 뚫어',tip:'소(牛)는 뿔이 있어서 위로 튀어나온다'},
+ {c:'획 차이',k:'干 · 千 · 于',it:[['干','gàn','하다·마르다','干净','깨끗하다'],['千','qiān','천','千万','절대로'],['于','yú','~에','关于','~에 관하여']],key:'千은 맨 위가 비스듬한 삐침, 于는 아래가 갈고리(亅), 干은 곧은 세로',tip:'천(千) 원짜리는 위로 날아가고, 于는 끝이 낚싯바늘'},
+ {c:'획 차이',k:'鸟 · 乌',it:[['鸟','niǎo','새','小鸟','작은 새'],['乌','wū','까마귀·검다','乌龙茶','우롱차']],key:'鸟에는 눈(점)이 있고, 乌는 눈이 없어',tip:'까마귀(乌)는 온몸이 까매서 눈이 안 보인다'},
+ {c:'획 차이',k:'人 · 入 · 八',it:[['人','rén','사람','人口','인구'],['入','rù','들어가다','入口','입구'],['八','bā','여덟','八月','8월']],key:'人은 왼쪽 획이 위, 入은 오른쪽 획이 위, 八은 두 획이 떨어져 있어',tip:'들어갈(入) 땐 오른쪽 어깨부터 들이민다'},
+ {c:'획 차이',k:'天 · 夫 · 太 · 大',it:[['大','dà','크다','大家','여러분'],['天','tiān','하늘','天气','날씨'],['夫','fū','남자·남편','丈夫','남편'],['太','tài','너무','太阳','태양']],key:'大 위에 一 → 天(하늘), 大를 뚫고 나가면 → 夫(갓 쓴 남자), 大 아래 점 → 太',tip:'큰 사람(大) 머리 위는 하늘(天), 갓 비녀가 꽂히면 남편(夫)'},
+ {c:'획 차이',k:'今 · 令',it:[['今','jīn','지금','今天','오늘'],['令','lìng','명령하다','冷','춥다(冫+令)']],key:'今은 아래가 ㄱ 한 획, 令은 아래가 卩(무릎 꿇은 사람)',tip:'명령(令)을 받으면 무릎 꿇는다'},
+ {c:'획 차이',k:'刀 · 力',it:[['刀','dāo','칼','刀子','칼'],['力','lì','힘','努力','노력']],key:'力은 삐침이 위로 튀어나오고, 刀는 안 나와',tip:'힘(力)을 주면 팔뚝 근육이 위로 튀어나온다'},
+ {c:'획 차이',k:'日 · 目 · 自',it:[['日','rì','해·날','日期','날짜'],['目','mù','눈','目的','목적'],['自','zì','스스로','自己','자기']],key:'日은 칸 2개, 目은 칸 3개, 自는 目 위에 삐침 하나(코)',tip:'중국 사람은 자기(自)를 가리킬 때 코를 가리킨다'},
+ {c:'획 차이',k:'候 · 侯',it:[['候','hòu','때·기다리다','时候','때'],['侯','hóu','제후(성씨)','侯先生','허우 선생']],key:'候에는 가운데 세로획(丨)이 하나 더 있어',tip:'시간(时候)은 막대기(丨) 하나로 잰다'},
+ {c:'부수 다름',k:'坐 · 座',it:[['坐','zuò','앉다','坐车','차를 타다'],['座','zuò','자리','座位','좌석']],key:'坐는 동작(앉다), 座는 지붕 广이 있어서 장소(자리)',tip:'지붕 아래 앉는 곳 = 자리(座)'},
+ {c:'부수 다름',k:'忙 · 忘',it:[['忙','máng','바쁘다','帮忙','돕다'],['忘','wàng','잊다','忘记','잊다']],key:'둘 다 心+亡. 마음이 옆(忄)에 있으면 忙, 아래(心)에 있으면 忘',tip:'바쁘면(忙) 마음이 옆으로 밀려나고, 잊으면(忘) 마음 밑으로 가라앉는다'},
+ {c:'부수 다름',k:'喝 · 渴',it:[['喝','hē','마시다','喝水','물을 마시다'],['渴','kě','목마르다','口渴','목마르다']],key:'口(입) → 마시다 / 氵(물) → 물이 필요 = 목마르다',tip:'목마르면(渴) 물(氵)부터 찾는다'},
+ {c:'부수 다름',k:'吃 · 吹',it:[['吃','chī','먹다','吃饭','밥 먹다'],['吹','chuī','불다','吹风','바람 쐬다']],key:'吃은 口+乞, 吹는 口+欠(하품)',tip:'하품(欠)하듯 입을 벌려 후~ 부는 게 吹'},
+ {c:'부수 다름',k:'住 · 往',it:[['住','zhù','살다','住在','~에 살다'],['往','wǎng','~쪽으로','往前走','앞으로 가다']],key:'亻(사람) → 사람이 머무는 곳 / 彳(걷기) → 어디로 간다',tip:'사람(亻)이 주인(主)인 곳에 산다(住)'},
+ {c:'부수 다름',k:'休 · 体',it:[['休','xiū','쉬다','休息','쉬다'],['体','tǐ','몸','身体','몸']],key:'오른쪽이 木(나무)이면 休, 本(근본)이면 体',tip:'사람이 나무에 기대 쉬고(休), 사람의 근본은 몸(体)'},
+ {c:'부수 다름',k:'怕 · 拍',it:[['怕','pà','두려워하다','害怕','무서워하다'],['拍','pāi','치다·찍다','拍照','사진 찍다']],key:'忄(마음) → 두려움 / 扌(손) → 손으로 치다',tip:'손(扌)으로 찰칵 찍는 게 拍'},
+ {c:'부수 다름',k:'话 · 活',it:[['话','huà','말','电话','전화'],['活','huó','살다','生活','생활']],key:'讠(말) → 말 / 氵(물) → 물이 있어야 산다',tip:'말(讠)하는 혀(舌) = 话, 물(氵)과 혀(舌)가 있으면 살아 있다 = 活'},
+ {c:'부수 다름',k:'礻 · 衤',it:[['礼','lǐ','예의·선물','礼物','선물'],['祝','zhù','축하하다','祝你','~하길 바라'],['裤','kù','바지','裤子','바지'],['衬','chèn','속옷·셔츠','衬衫','셔츠']],key:'礻는 점이 하나(신·예절), 衤는 점이 둘(옷)',tip:'옷(衤)은 단추가 두 개!'},
+ {c:'부수 다름',k:'冫 · 氵',it:[['冷','lěng','춥다','冷水','찬물'],['凉','liáng','서늘하다','凉快','시원하다'],['河','hé','강','河边','강가'],['洗','xǐ','씻다','洗手','손 씻다']],key:'점 2개(冫)는 얼음 → 차가움, 점 3개(氵)는 물',tip:'물이 얼면 점 하나가 줄어든다'},
+ {c:'부수 다름',k:'买 · 卖',it:[['买','mǎi','사다','买东西','물건을 사다'],['卖','mài','팔다','卖完','다 팔리다']],key:'卖는 买 위에 十이 붙어 있어. 성조도 买 3성 / 卖 4성',tip:'물건을 더해서(十) 내놓는 게 파는(卖) 것'},
+ {c:'부수 다름',k:'问 · 间 · 闻',it:[['问','wèn','묻다','问题','문제'],['间','jiān','사이','时间','시간'],['闻','wén','냄새 맡다','新闻','뉴스']],key:'门 안에 口(입) → 묻다 / 日(해) → 틈 사이 / 耳(귀) → 듣다',tip:'문(门) 틈 사이로 해(日)가 비치면 사이(间)'},
+ {c:'부수 다름',k:'处 · 外',it:[['处','chù','곳','到处','곳곳'],['外','wài','밖','外国','외국']],key:'处는 夂+卜, 外는 夕(저녁)+卜',tip:'저녁(夕)에 점(卜) 치러 밖(外)에 나간다'},
+ {c:'소리 부분',k:'青 가족',it:[['请','qǐng','청하다','请客','한턱내다'],['清','qīng','맑다','清楚','분명하다'],['情','qíng','감정','感情','감정'],['晴','qíng','(날이) 맑다','晴天','맑은 날'],['睛','jīng','눈동자','眼睛','눈'],['精','jīng','정밀하다','精彩','멋지다']],key:'전부 青이 소리. 부수로 뜻 구별: 讠말·氵물·忄마음·日해·目눈·米쌀',tip:'"말로 청하고, 물은 맑고, 마음은 감정, 해 뜨면 맑음, 눈엔 눈동자, 쌀은 정밀하게"'},
+ {c:'소리 부분',k:'包 가족',it:[['包','bāo','싸다·가방','面包','빵'],['饱','bǎo','배부르다','吃饱','배불리 먹다'],['抱','bào','안다','抱歉','미안하다'],['跑','pǎo','달리다','跑步','조깅']],key:'包가 소리(bao/pao). 饣밥 → 배부름 / 扌손 → 안다 / 足발 → 달리다',tip:'밥으로 배를 싸면 배부르고(饱), 손으로 싸면 안고(抱), 발로 싸면 달린다(跑)'},
+ {c:'소리 부분',k:'交 가족',it:[['交','jiāo','건네다','交流','교류'],['校','xiào','학교','学校','학교'],['较','jiào','비교적','比较','비교적'],['饺','jiǎo','만두','饺子','교자'],['郊','jiāo','교외','郊区','교외']],key:'交가 소리. 木학교 건물 / 车비교 / 饣음식 / 阝(오른쪽)마을',tip:'한국어 학교(學校)·비교(比較)·교외(郊外) 다 "교" 소리!'},
+ {c:'소리 부분',k:'马 가족',it:[['妈','mā','엄마','妈妈','엄마'],['吗','ma','~니?','好吗','괜찮아?'],['码','mǎ','번호','号码','번호'],['骑','qí','타다','骑车','자전거 타다']],key:'马가 소리(ma). 女여자 → 엄마 / 口입 → 질문 / 石돌 → 숫자 표시 / 骑는 마(馬)에 올라탐',tip:'엄마(妈)한테 입으로 묻고(吗), 돌에 번호(码)를 새긴다'},
+ {c:'소리 부분',k:'喿 가족 (zao·cao)',it:[['澡','zǎo','목욕하다','洗澡','샤워하다'],['燥','zào','건조하다','干燥','건조하다'],['操','cāo','다루다·체조','操场','운동장']],key:'오른쪽 喿가 소리. 氵물 → 목욕 / 火불 → 건조 / 扌손 → 체조',tip:'물(氵)로 씻고, 불(火)에 말리고, 손(扌)으로 체조'},
+ {c:'소리 부분',k:'及 가족 (ji)',it:[['及','jí','미치다','及时','제때'],['级','jí','등급','年级','학년'],['极','jí','지극히','积极','적극적']],key:'전부 jí. 纟(실) → 등급(级), 木 → 극(极)',tip:'한국어 급(級)·극(極) 소리로 구별'},
+ {c:'소리 부분',k:'历 · 厉 · 励',it:[['历','lì','지내다','历史','역사'],['厉','lì','엄하다','厉害','대단하다'],['励','lì','격려하다','鼓励','격려하다']],key:'厂 안에 力 → 历(역사) / 万 → 厉(엄할 려) / 厉+力 → 励(힘내라)',tip:'엄하게(厉) 힘(力)을 주는 게 격려(励)'},
+ {c:'소리 부분',k:'不 가족',it:[['杯','bēi','잔','杯子','컵'],['坏','huài','나쁘다','坏处','단점'],['怀','huái','품다','怀疑','의심하다']],key:'木(나무) → 잔 / 土(흙) → 무너짐 / 忄(마음) → 마음에 품음',tip:'흙(土)이 아니게(不) 되면 무너진다(坏)'},
+ {c:'소리 부분',k:'隹 가족',it:[['谁','shéi','누구','是谁','누구야'],['准','zhǔn','정확하다','准备','준비'],['推','tuī','밀다','推迟','연기하다'],['难','nán','어렵다','困难','곤란']],key:'오른쪽 隹(새)는 공통. 讠말로 누구? / 冫+隹 → 준(準) / 扌손으로 밀다 / 又+隹 → 어렵다',tip:'한국어 준비(準備)의 준 = 准'},
+ {c:'소리 부분',k:'者 가족',it:[['都','dōu','모두','都是','모두 ~이다'],['堵','dǔ','막히다','堵车','차가 막히다'],['著','zhù','저명하다','著名','유명하다']],key:'者가 소리. 阝(마을) → 도시·모두 / 土(흙) → 막다 / 艹 → 저명',tip:'흙(土)으로 막으면 길이 막힌다(堵)'},
+ {c:'소리 부분',k:'冈 · 戋 · 圣',it:[['刚','gāng','방금','刚才','방금'],['钢','gāng','강철','钢琴','피아노'],['钱','qián','돈','零钱','잔돈'],['线','xiàn','선','线上','온라인'],['经','jīng','지나다','已经','이미'],['轻','qīng','가볍다','年轻','젊다']],key:'冈(gang): 刂칼 → 방금 / 钅쇠 → 강철 · 戋: 钅돈 / 纟실 → 선 · 圣(jing/qing): 纟 → 경 / 车 → 가벼움',tip:'쇠(钅)가 붙으면 강철(钢)과 돈(钱), 실(纟)이 붙으면 선(线)'},
+ {c:'같은 발음',k:'的 · 地 · 得',it:[['的','de','~의','我的书','내 책'],['地','de','~하게','认真地学','열심히 배우다'],['得','de','~하는 정도가','跑得快','빨리 달린다']],key:'명사 앞 的 / 동사 앞 地 / 동사 뒤 得',tip:'"책(명사) 앞엔 하얀(白) 的, 땅(土) 밟고 가는 地, 걷고(彳) 나서 평가하는 得"'},
+ {c:'같은 발음',k:'在 · 再',it:[['在','zài','~에 있다·~하는 중','在家','집에 있다'],['再','zài','다시','再见','또 봐']],key:'장소·진행이면 在, "다시"면 再',tip:'再见 = 다시(再) 보자'},
+ {c:'같은 발음',k:'再 · 又',it:[['再','zài','(앞으로) 또','明天再来','내일 또 와'],['又','yòu','(이미) 또','他又迟到了','또 지각했다']],key:'아직 안 했으면 再, 이미 또 했으면 又(+了)',tip:'又는 "또야?"(이미 일어난 짜증)'},
+ {c:'같은 발음',k:'做 · 作',it:[['做','zuò','하다·만들다','做饭','밥하다'],['作','zuò','짓다(추상)','工作','일']],key:'구체적 동작은 做(做饭·做作业), 단어 속 추상은 作(工作·作业·作家)',tip:'做 오른쪽 攵(치다) = 손으로 직접 만든다'},
+ {c:'같은 발음',k:'象 · 像',it:[['象','xiàng','모양·코끼리','印象','인상'],['像','xiàng','닮다·~같다','好像','~인 것 같다']],key:'명사 단어(现象·印象·对象)는 象, "닮다"는 사람 亻 붙은 像',tip:'사람(亻)이 코끼리(象) 흉내 내면 닮았다(像)'},
+ {c:'같은 발음',k:'带 · 戴',it:[['带','dài','가지고 가다','带伞','우산 챙기다'],['戴','dài','착용하다','戴眼镜','안경 쓰다']],key:'들고 가면 带, 몸에 걸치면(모자·안경·시계) 戴',tip:'戴는 획이 복잡 = 액세서리가 주렁주렁'},
+ {c:'같은 발음',k:'以 · 已',it:[['以','yǐ','~로써','以后','이후'],['已','yǐ','이미','已经','이미']],key:'以前·以后·以为·可以는 以 / "이미"는 已经만',tip:'已经을 以经으로 쓰면 틀려! (쓰기 감점 단골)'},
+ {c:'같은 발음',k:'他 · 她 · 它',it:[['他','tā','그(남자)','他们','그들'],['她','tā','그녀','她们','그녀들'],['它','tā','그것','它们','그것들']],key:'亻사람(남) / 女여자 / 宀 → 사물·동물',tip:'발음은 다 tā, 듣기에선 문맥으로!'},
+ {c:'같은 발음',k:'那 · 哪',it:[['那','nà','그·저','那儿','거기'],['哪','nǎ','어느','哪儿','어디']],key:'입(口)이 붙으면 질문 哪 (3성), 없으면 那 (4성)',tip:'물어볼 땐 입(口)을 연다'},
+ {c:'같은 발음',k:'员 · 园 · 元',it:[['员','yuán','사람(직원)','服务员','종업원'],['园','yuán','정원','公园','공원'],['元','yuán','위안·처음','一百元','100위안']],key:'口+贝 → 인원 / 口(울타리) 안에 元 → 정원 / 元 → 돈 단위',tip:'울타리(囗)로 둘러싼 곳이 동산(园)'},
+ {c:'같은 발음',k:'第 · 弟',it:[['第','dì','제(순서)','第一','첫째'],['弟','dì','남동생','弟弟','남동생']],key:'순서 第는 대나무(⺮) 머리가 있어',tip:'대나무 마디처럼 차례차례(第)'},
+ {c:'같은 발음',k:'记 · 纪',it:[['记','jì','기억하다','记得','기억하다'],['纪','jì','기록·세기','世纪','세기']],key:'讠(말) → 기억·기록 / 纟(실) → 세기·기율',tip:'실(纟)처럼 이어진 시간 = 세기(世纪)'},
+ {c:'같은 발음',k:'进 · 近',it:[['进','jìn','들어가다','进来','들어와'],['近','jìn','가깝다','最近','최근']],key:'辶 안에 井 → 들어가다 / 斤 → 가깝다',tip:'한국어 진입(進入)·근처(近處)로 구별'},
+ {c:'같은 발음',k:'利 · 力 · 例',it:[['利','lì','이롭다','顺利','순조롭다'],['力','lì','힘','力气','힘'],['例','lì','예','例如','예를 들면']],key:'禾+刂 → 이로움(便利·顺利) / 力 → 힘 / 亻+列 → 예',tip:'한국어 편리(便利)·노력(努力)·예시(例示)'}
+];
+
+/* ---------- 헷갈리는 한자 구별 ---------- */
+function lookView(){
+  stopSpeak(); lock(false);
+  let tab='m', cat='전체';
+  const cats=['전체',...new Set(LK.map(g=>g.c))];
+  function draw(){
+    let body='';
+    if(tab==='m'){
+      body=`<div class="lkintro">모양이 비슷한 한자는 <b>부수(뜻)</b>와 <b>나머지(소리)</b>로 쪼개 보면 거의 다 구별돼.</div>
+      ${LK_METHODS.map(m=>`<div class="lkm"><b>${m.t}</b><p>${esc(m.d)}</p><div class="lke">${esc(m.e)}</div></div>`).join('')}
+      <h3 class="lkh">자주 나오는 부수 ${LK_RAD.length}개</h3>
+      <div class="lkrad">${LK_RAD.map(r=>`<div><em>${r[0]}</em><b>${r[1]}</b><span>${r[2]}</span></div>`).join('')}</div>`;
+    } else {
+      const list=LK.filter(g=>cat==='전체'||g.c===cat);
+      body=`<div class="xtabs lkc">${cats.map(c=>`<button data-c="${c}" aria-pressed="${cat===c}">${c}</button>`).join('')}</div>
+      <div class="xlist">${list.map(g=>`<div class="xitem lkg">
+        <div class="xh"><span class="xt f">${g.c}</span><b class="lkk">${esc(g.k)}</b></div>
+        <div class="lkrow">${g.it.map(t=>`<button class="lkch" data-t="${esc(t[3])}"><em>${t[0]}</em><i>${t[1]}</i><b>${esc(t[2])}</b><small>${esc(t[3])} · ${esc(t[4])}</small></button>`).join('')}</div>
+        <div class="lkkey">🔍 ${esc(g.key)}</div><div class="lktip">💡 ${esc(g.tip)}</div></div>`).join('')}</div>`;
+    }
+    app.innerHTML=`<div class="top"><button class="back" id="back" aria-label="홈으로">←</button><b>헷갈리는 한자 구별</b><span>${LK.length}세트</span></div>
+      <div class="xtabs">${[['m','구별하는 법'],['g','비교 카드'],['q','구별 퀴즈']].map(([k,l])=>`<button data-tab="${k}" aria-pressed="${tab===k}">${l}</button>`).join('')}</div>
+      ${body}<div style="height:30px"></div>`;
+    back.onclick=home;
+    app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{ if(b.dataset.tab==='q') return lookQuiz(); tab=b.dataset.tab; draw(); window.scrollTo(0,0); });
+    app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{ cat=b.dataset.c; draw(); });
+    app.querySelectorAll('.lkch').forEach(b=>b.onclick=()=>sayAny(b.dataset.t));
+  }
+  draw(); window.scrollTo(0,0);
+}
+function lookQuiz(){
+  stopSpeak(); lock(false);
+  const pool=[]; LK.forEach(g=>g.it.forEach(t=>{ if(t[3].includes(t[0])) pool.push({g,t}); }));
+  for(let i=pool.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }
+  const qs=pool.slice(0,15).map(({g,t})=>{ const opts=[...new Set(g.it.map(x=>x[0]))]; for(let i=opts.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[opts[i],opts[j]]=[opts[j],opts[i]];} return {g,t,opts,pick:null}; });
+  let i=0;
+  function draw(){
+    if(i>=qs.length){
+      const ok=qs.filter(q=>q.pick===q.t[0]).length; const wr=[...new Set(qs.filter(q=>q.pick!==q.t[0]).map(q=>q.g))];
+      app.innerHTML=`<div class="top"><button class="back" id="back" aria-label="뒤로">←</button><b>구별 퀴즈 결과</b><span></span></div>
+        <div class="lkres"><div class="big">${ok} / ${qs.length}</div><p>${ok===qs.length?'완벽해! 다 구별했어':'틀린 세트만 다시 보고 가자'}</p></div>
+        <div class="xlist">${wr.map(g=>`<div class="xitem lkg"><b class="lkk">${esc(g.k)}</b><div class="lkrow">${g.it.map(t=>`<div class="lkch"><em>${t[0]}</em><i>${t[1]}</i><b>${esc(t[2])}</b><small>${esc(t[3])}</small></div>`).join('')}</div><div class="lkkey">🔍 ${esc(g.key)}</div><div class="lktip">💡 ${esc(g.tip)}</div></div>`).join('')}</div>
+        <div style="height:96px"></div><div class="row cnav"><button class="btn" id="lkback">목록으로</button><button class="btn primary" id="lkagain">다시 풀기</button></div>`;
+      back.onclick=lookView; lkback.onclick=lookView; lkagain.onclick=lookQuiz; window.scrollTo(0,0); return;
+    }
+    const q=qs[i], t=q.t, blank=t[3].replace(t[0],'＿');
+    const done=q.pick!=null, right=q.pick===t[0];
+    app.innerHTML=`<div class="top"><button class="back" id="back" aria-label="뒤로">←</button><b>구별 퀴즈</b><span>${i+1} / ${qs.length}</span></div>
+      <div class="bar"><i style="width:${(i)/qs.length*100}%"></i></div>
+      <div class="lkq"><div class="lkqw">${esc(blank)}</div><div class="lkqm">${esc(t[4])}</div><div class="lkqs">빈칸에 들어갈 한자는? <small>(${esc(t[2])} · ${t[1]})</small></div></div>
+      <div class="lkopts">${q.opts.map(o=>`<button class="lko ${done?(o===t[0]?'ok':(o===q.pick?'no':'')):''}" data-o="${o}" ${done?'disabled':''}>${o}</button>`).join('')}</div>
+      ${done?`<div class="lkfb ${right?'ok':'no'}"><b>${right?'정답!':'아쉬워! 정답은 '+t[0]}</b> <span>${esc(t[3])}</span>
+        <div class="lkrow sm">${q.g.it.map(x=>`<div class="lkch"><em>${x[0]}</em><i>${x[1]}</i><b>${esc(x[2])}</b></div>`).join('')}</div>
+        <div class="lkkey">🔍 ${esc(q.g.key)}</div><div class="lktip">💡 ${esc(q.g.tip)}</div></div>`:''}
+      <div style="height:96px"></div>
+      <div class="row cnav"><button class="btn" id="lkprev" ${i?'':'disabled'}>이전</button><button class="btn primary" id="lknext" ${done?'':'disabled'}>${i===qs.length-1?'결과 보기':'다음'}</button></div>`;
+    back.onclick=lookView;
+    app.querySelectorAll('.lko').forEach(b=>b.onclick=()=>{ q.pick=b.dataset.o; if(S.autoSay!==false) sayAny(t[3]); draw(); });
+    lkprev.onclick=()=>{ if(i){ i--; draw(); } };
+    lknext.onclick=()=>{ i++; draw(); window.scrollTo(0,0); };
   }
   draw(); window.scrollTo(0,0);
 }
