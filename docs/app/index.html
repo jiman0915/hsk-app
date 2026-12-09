@@ -394,6 +394,10 @@ html,body,button,a,input,.card,.opt,.tian{touch-action:manipulation}
 .lsay.sm{flex:0 0 30px;height:30px;font-size:.8rem}
 #xq{width:100%;box-sizing:border-box;display:block}
 .xh .lsay{flex:0 0 34px;width:34px;height:34px;font-size:.9rem;padding:0}
+.autob.tst{margin-left:0;border-color:#221f1a;color:#221f1a}
+.autob{white-space:nowrap;padding:6px 10px;font-size:.78rem;margin-right:6px}
+.top b,.top span{white-space:nowrap}
+.top b{overflow:hidden;text-overflow:ellipsis;min-width:0}
 </style>
 
 <div class="wrap" id="app"></div>
@@ -1128,7 +1132,7 @@ function learn(set){
     const zh = fillZh(ex.zh);
     const zhMarked = esc(zh).split(esc(w.w)).join(`<mark>${esc(w.w)}</mark>`);
     app.innerHTML = `
-      <div class="top"><button class="back" id="back" aria-label="홈으로">←</button><b>${title} 외우기</b><button class="autob ${auto?'on':''}" id="autoB" aria-pressed="${auto}">${auto?'■ 정지':'▶ 자동'}</button><span>${known} / ${words.length}</span></div>
+      <div class="top"><button class="back" id="back" aria-label="홈으로">←</button><b>${title} 외우기</b><button class="autob ${auto?'on':''}" id="autoB" aria-pressed="${auto}">${auto?'■ 정지':'▶ 자동'}</button><button class="autob tst" id="goTest">바로 시험</button><span>${known} / ${words.length}</span></div>
       <div class="bar"><i style="width:${known/words.length*100}%"></i></div>
       <div class="card study">
         <button class="nav l" id="prevW" aria-label="이전 단어" ${hist.length?'':'disabled'}>‹</button>
@@ -1153,6 +1157,7 @@ function learn(set){
       </div>`;
     back.onclick = home;
     app.querySelectorAll('button,.tian').forEach(b=>{ if(b.id!=='autoB') b.addEventListener('click', stopAuto, true); });
+    goTest.onclick = () => { stopAuto(); lock(false); test(set, words); };
     autoB.onclick = () => { if(auto){ stopAuto(); render(); } else { auto=true; wakeOn(); autoLoop(); } };
     prevW.onclick = goPrev; nextW.onclick = goNext;
     flip.onclick = ()=>{ if (shown) hanjaPop(w); else { shown=true; render(); } };
