@@ -259,6 +259,10 @@ h1{font-family:var(--f-disp);font-size:2rem;color:var(--jade);font-weight:700}
 .sheet.writing .tipb{display:none}
 .kw{margin:12px 0 4px;text-align:center;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .kwh{font-size:.75rem;opacity:.6;margin-bottom:6px}
+.kwhint{font-size:.72rem;opacity:.5;margin-top:-4px}
+.hj span.hjk{cursor:pointer;box-shadow:inset 0 -3px 0 #f0dca8}
+.hj span.on{background:#fff2c7;border-color:#e8c766}
+.kw{margin:0 0 4px}
 .kwr{display:flex;gap:10px;align-items:baseline;justify-content:center;padding:3px 0}
 .kwr b{font-family:var(--f-han);font-size:1.1rem;min-width:1.4em}
 .kwr span{font-size:.95rem;line-height:1.5}
@@ -1385,15 +1389,19 @@ function hanjaPop(w){
   el.innerHTML = `<div class="sheet wsheet" role="dialog" aria-label="${esc(w.w)} 한자 풀이">
     <button class="x" aria-label="닫기">×</button>
     <div class="pw">${esc(w.w)} <span>${esc(w.p)}</span></div>
-    <div class="hj">${(w.c||[]).map(c=>`<span><em>${esc(c[1]||c[0])}</em><i>${esc(c[2])}</i></span>`).join('')}</div>
+    <div class="hj">${(w.c||[]).map((c,i)=>{const h=c[1]||c[0];const has=KW[h]||KW[c[0]];return `<span class="${has?'hjk':''}" data-i="${i}"><em>${esc(h)}</em><i>${esc(c[2])}</i></span>`;}).join('')}</div>
+    ${(w.c||[]).some(c=>KW[c[1]||c[0]]||KW[c[0]])?'<div class="kwhint">한자를 누르면 한국어 단어가 나와</div><div class="kw" id="kwBox" hidden></div>':''}
     ${w.why?`<div class="pwhy">${esc(w.why)}</div>`:''}
-    ${(()=>{const r=(w.c||[]).map(c=>{const h=c[1]||c[0],a=KW[h]||KW[c[0]];return a?`<div class="kwr"><b>${esc(h)}</b><span>${a.map(x=>`${esc(x[1])}<small>${esc(x[0])}</small>`).join(' · ')}</span></div>`:'';}).join('');return r?`<div class="kw"><div class="kwh">이 한자가 들어간 한국어</div>${r}</div>`:'';})()}
     ${tipBox(w)}
     <div class="pm">${esc(w.ko)}</div>
     ${w.isX?'':'<button class="writebtn" id="wOpen">✍ 획순 · 써보기</button>'}
     <div id="wslot" class="wslot" hidden></div></div>`;
   document.body.appendChild(el);
   el.onclick = e => { if (e.target===el || e.target.classList.contains('x')) closePop(); };
+  el.querySelectorAll('.hj span.hjk').forEach(sp=>sp.onclick=()=>{ const c=(w.c||[])[+sp.dataset.i]; const h=c[1]||c[0], a=KW[h]||KW[c[0]]||[]; const box=el.querySelector('#kwBox');
+    const on=sp.classList.contains('on'); el.querySelectorAll('.hj span').forEach(x=>x.classList.remove('on'));
+    if(on){ box.hidden=true; return; } sp.classList.add('on'); box.hidden=false;
+    box.innerHTML=`<div class="kwr"><b>${esc(h)}</b><span>${a.map(x=>`${esc(x[1])}<small>${esc(x[0])}</small>`).join(' · ')}</span></div>`; });
   const wo = el.querySelector('#wOpen'); if (wo) wo.onclick = e => { el.querySelector('.sheet').classList.add('writing'); e.target.hidden=true; const sl=el.querySelector('#wslot'); sl.hidden=false; writePop(w, sl); };
 }
 function closePop(){ const p=document.getElementById('pop'); if(p) p.remove(); }
