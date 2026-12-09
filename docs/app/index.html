@@ -380,9 +380,6 @@ html,body,button,a,input,.card,.opt,.tian{touch-action:manipulation}
 .rdgrid button{padding:11px 0;border-radius:12px;border:1.5px solid #ebe2d1;background:#fff;font-weight:800;font-size:.86rem;color:#5e554a}
 .rdgrid button[aria-pressed="true"]{background:#3166e0;border-color:#3166e0;color:#fff}
 .rdrow{display:flex;gap:8px;margin:12px 0}.rdrow button{flex:1;padding:10px;border-radius:12px;border:0;background:#f4eee2;font-weight:700}
-.wbtn{position:absolute;top:14px;left:58px;z-index:3;font-size:.78rem;font-weight:800;padding:7px 12px;border-radius:99px;border:1.5px solid #e7b4b4;background:#fff;color:#c24141}
-.wbtn.on{background:#c24141;border-color:#c24141;color:#fff}
-.wbtn.t{left:12px;top:12px}
 .xtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 10px}
 .xtabs button{padding:9px 0;border-radius:11px;border:0;background:#f4eee2;font-weight:800;color:#5e554a}
 .xtabs button[aria-pressed="true"]{background:#221f1a;color:#fff}
@@ -1137,7 +1134,6 @@ function learn(set){
         <button class="nav l" id="prevW" aria-label="이전 단어" ${hist.length?'':'disabled'}>‹</button>
         <button class="nav r" id="nextW" aria-label="다음 단어" ${queue.length>1?'':'disabled'}>›</button>
         ${w.isX?`<span class="xtag">${esc(w.tag)}</span>`:''}
-        ${shown && !w.isX ? `<button class="wbtn ${S.wrong.includes(w.id)?'on':''}" id="wAdd">${S.wrong.includes(w.id)?'✓ 오답노트':'＋ 오답노트'}</button>` : ''}
         <div class="sbody ${shown?'open':''}">
         <div class="tian" id="flip" tabindex="0" aria-label="${shown?"한자 풀이 보기":"뜻 보기"}"><div class="han">${esc(w.w)}</div></div>
         ${shown ? `<div class="reveal">
@@ -1163,7 +1159,6 @@ function learn(set){
     const mk = app.querySelector('.ex mark'); if (mk) { mk.tabIndex=0; mk.setAttribute('role','button'); mk.onclick=()=>hanjaPop(w); }
     say.onclick = ()=>sayWord(w);
     if (shown){
-      const wa=document.getElementById('wAdd'); if(wa) wa.onclick=()=>{ const k=S.wrong.indexOf(w.id); if(k<0){ S.wrong.push(w.id); toast('오답노트에 넣었어'); } else { S.wrong.splice(k,1); toast('오답노트에서 뺐어'); } save(); render(); };
       const se=document.getElementById('sayEx'); if(se) se.onclick=()=>sayAny(zh);
       const sv=document.getElementById('saveEx'); if(sv) sv.onclick=()=>{toggleSave(skey);render();};
       const nx=document.getElementById('nextEx'); if(nx) nx.onclick=()=>{exi++;render();};
@@ -1307,7 +1302,6 @@ function test(set, words){
       <div class="bar"><i style="width:${i/qs.length*100}%"></i></div>
       <div class="card qcard">
         <button class="pybtn" id="pyBtn" aria-pressed="${!!q.py}">${q.py?'병음 숨기기':'병음 보기'}</button>
-        ${q.pick!=null && !q.w.isX ? `<button class="wbtn t ${S.wrong.includes(q.w.id)?'on':''}" id="wAdd">${S.wrong.includes(q.w.id)?'✓ 오답노트':'＋ 오답노트'}</button>` : ''}
         <div class="tian qtian">${q.py?`<div class="py qpy">${esc(q.w.p)}</div>`:''}<div class="han">${esc(q.w.w)}</div></div>
         <div class="opts">${q.opts.map((o,k)=>`<button class="opt ${q.pick!=null?(o.id===q.w.id?'right':(q.pick===k?'wrongp':'')):''}" data-k="${k}" aria-pressed="${q.pick===k}" ${q.pick!=null?'disabled':''}>${esc(o.ko)}</button>`).join('')}</div>
         ${q.pick!=null?(()=>{ const ok=q.opts[q.pick].id===q.w.id; const ex=Array.isArray(q.w.ex)?(q.w.ex[1]||q.w.ex[0]):q.w.ex;
@@ -1321,7 +1315,6 @@ function test(set, words){
     back.onclick=home;
     app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ if(q.pick!=null) return; q.pick=+b.dataset.k; q.py=true; if(q.opts[q.pick].id!==q.w.id && !q.w.isX && !S.wrong.includes(q.w.id)){ S.wrong.push(q.w.id); save(); } render(); if(S.autoSay!==false) sayWord(q.w); });
     pyBtn.onclick=()=>{q.py=!q.py;render();};
-    { const wa=document.getElementById('wAdd'); if(wa) wa.onclick=()=>{ const k=S.wrong.indexOf(q.w.id); if(k<0){ S.wrong.push(q.w.id); toast('오답노트에 넣었어'); } else { S.wrong.splice(k,1); toast('오답노트에서 뺐어'); } save(); render(); }; }
     prev.onclick=()=>{i--;render();};
     next.onclick=()=>{ if(i<qs.length-1){i++;render();} else grade(); };
   }
